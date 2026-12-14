@@ -251,7 +251,8 @@
     '</svg>';
 
   // Kleiner Affenkopf fuers Kopfpolster (Augen zu, rosa Wangen)
-  const kopfImBett = (x, y) =>
+  const kopfImBett = (x, y, dreh) =>
+    '<g transform="rotate(' + dreh + ' ' + x + ' ' + y + ')">' +
     '<circle cx="' + (x - 10) + '" cy="' + y + '" r="4" fill="' + FELL + '"/>' +
     '<circle cx="' + (x + 10) + '" cy="' + y + '" r="4" fill="' + FELL + '"/>' +
     '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + FELL + '"/>' +
@@ -259,7 +260,8 @@
     strich('M' + (x - 5) + ' ' + (y - 1) + ' q2 -2 4 0', AUGE, 1.3) +
     strich('M' + (x + 1) + ' ' + (y - 1) + ' q2 -2 4 0', AUGE, 1.3) +
     '<ellipse cx="' + (x - 5) + '" cy="' + (y + 4) + '" rx="2" ry="1.2" fill="#ff8fab"/>' +
-    '<ellipse cx="' + (x + 5) + '" cy="' + (y + 4) + '" rx="2" ry="1.2" fill="#ff8fab"/>';
+    '<ellipse cx="' + (x + 5) + '" cy="' + (y + 4) + '" rx="2" ry="1.2" fill="#ff8fab"/>' +
+    '</g>';
   const miniHerz = (x, y, s, farbe) =>
     '<path transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="' + HERZ + '" fill="' + farbe + '"/>';
 
@@ -279,9 +281,9 @@
         strich('M24 85 H134', '#fff', 1.5) +
       '</g>' +
       '<g class="belegt-teil">' +
-        kopfImBett(138, 63) + kopfImBett(158, 64) + miniHerz(144, 48, .1, '#e63950') +
-        '<path d="M24 98 V84 Q38 64 58 76 Q76 60 96 74 Q114 62 132 74 Q140 70 168 78 V98 Z" fill="' + DECKE + '"/>' +
-        miniHerz(48, 84, .08, '#fff') + miniHerz(82, 80, .08, '#fff') + miniHerz(114, 82, .08, '#fff') +
+        kopfImBett(150, 65, 0) + kopfImBett(134, 55, 25) + miniHerz(118, 34, .1, '#e63950') +
+        '<path d="M24 98 V88 Q44 82 64 76 Q92 52 122 62 Q136 66 144 74 Q154 78 168 80 V98 Z" fill="' + DECKE + '"/>' +
+        miniHerz(52, 86, .08, '#fff') + miniHerz(90, 70, .08, '#fff') + miniHerz(118, 76, .08, '#fff') +
         '<g class="schild">' +
           strich('M179 20 L170 31', '#5a3a26', 1) + strich('M179 20 L188 31', '#5a3a26', 1) +
           '<rect x="160" y="30" width="38" height="20" rx="3" fill="#fff" stroke="#e63950" stroke-width="1.2"/>' +
@@ -463,6 +465,52 @@
     }, 3050);
   }
 
+  // Quietschendes Bett: Ton wird im Browser erzeugt (Web Audio), keine Tondatei.
+  // Browser erlauben Ton erst nach einem Klick, deshalb wird er beim zweiten Tippen eingeschaltet.
+  let audio = null, lautstaerke = null, quietschTimer = null, quietschZaehler = 0;
+  function tonEinschalten() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audio) {
+      audio = new AC();
+      lautstaerke = audio.createGain();
+      lautstaerke.gain.value = 0.12;
+      lautstaerke.connect(audio.destination);
+    }
+    if (audio.state === 'suspended') audio.resume();
+  }
+  function quietschen(hoch) {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime, dauer = zufall(.14, .2);
+    const f0 = hoch ? zufall(650, 750) : zufall(1050, 1200);
+    const f1 = hoch ? zufall(1050, 1250) : zufall(600, 720);
+    const ton = audio.createOscillator();
+    ton.type = 'sawtooth';
+    ton.frequency.setValueAtTime(f0, t);
+    ton.frequency.exponentialRampToValueAtTime(f1, t + dauer);
+    const vibrato = audio.createOscillator(), vibratoStaerke = audio.createGain();
+    vibrato.frequency.value = 38;
+    vibratoStaerke.gain.value = 25;
+    vibrato.connect(vibratoStaerke).connect(ton.frequency);
+    const filter = audio.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 6;
+    filter.frequency.setValueAtTime(f0 * 1.5, t);
+    filter.frequency.exponentialRampToValueAtTime(f1 * 1.5, t + dauer);
+    const huelle = audio.createGain();
+    huelle.gain.setValueAtTime(0.0001, t);
+    huelle.gain.exponentialRampToValueAtTime(1, t + 0.015);
+    huelle.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    ton.connect(filter).connect(huelle).connect(lautstaerke);
+    ton.start(t); vibrato.start(t);
+    ton.stop(t + dauer + .02); vibrato.stop(t + dauer + .02);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!audio) return;
+    if (document.hidden) audio.suspend();
+    else if (zustand === 'bett') audio.resume();
+  });
+
   let bettTimer = null;
   function imBett() {
     zustand = 'bett';
@@ -471,6 +519,7 @@
     weg.style.opacity = '0';
     bett.classList.add('sichtbar', 'belegt');
     hinweis('Tippen für Nachwuchs');
+    quietschTimer = setInterval(() => quietschen(quietschZaehler++ % 2 === 0), 450);
     if (ruhig) return;
     const b = bett.getBoundingClientRect();
     platzen(b.left + b.width * 0.5, b.top + b.height * 0.5);
@@ -514,8 +563,8 @@
   document.addEventListener('pointerdown', e => {
     platzen(e.clientX, e.clientY);
     if (zustand === 'ruhe') wildWerden();
-    else if (zustand === 'wild') zumBett();
-    else if (zustand === 'bett') babySpawnen();
+    else if (zustand === 'wild') { tonEinschalten(); zumBett(); }
+    else if (zustand === 'bett') { tonEinschalten(); babySpawnen(); }
   });
 
   if (!ruhig) {
