@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ich liebe Nadine</title>
+<style>
+  :root { --w: min(78vw, 62vh); --rot:#e63950; --rosa:#ff8fab; --gold:#c9a227; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body {
+    overflow:hidden; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
+    font-family:Georgia, "Times New Roman", serif;
+    background:radial-gradient(ellipse at 50% 40%, #fff0f4 0%, #ffd6e0 55%, #f7b4c6 100%);
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* Grosses Herz in der Mitte */
+  .herz { position:relative; width:var(--w); aspect-ratio:100 / 90; z-index:2; animation:schlag 1.4s ease-in-out infinite; }
+  .herz svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+              filter:drop-shadow(0 calc(var(--w) * .03) calc(var(--w) * .05) rgba(160, 20, 50, .35)); }
+  .text { position:absolute; left:0; right:0; top:15%; bottom:30%; display:flex; flex-direction:column;
+          align-items:center; justify-content:center; color:#fff; text-align:center; line-height:1.05;
+          text-shadow:0 2px 10px rgba(120, 0, 30, .35); }
+  .text span { display:block; opacity:0; transform:translateY(12px) scale(.9); animation:auf .8s ease-out forwards; }
+  .text .w1 { font-size:calc(var(--w) * .085); letter-spacing:.18em; animation-delay:.3s; }
+  .text .w2 { font-size:calc(var(--w) * .115); letter-spacing:.12em; animation-delay:.9s; }
+  .text .w3 { font-size:calc(var(--w) * .135); letter-spacing:.08em; animation-delay:1.5s;
+              background:linear-gradient(90deg, #fff 0%, #ffe9a8 45%, #fff 55%, #fff 100%); background-size:250% 100%;
+              -webkit-background-clip:text; background-clip:text; color:transparent;
+              text-shadow:none; filter:drop-shadow(0 2px 6px rgba(120, 0, 30, .4));
+              animation:auf .8s ease-out 1.5s forwards, glanz 3.5s linear 2.4s infinite; }
+
+  @keyframes schlag {
+    0%, 100% { transform:scale(1); }
+    12%      { transform:scale(1.07); }
+    24%      { transform:scale(1); }
+    36%      { transform:scale(1.11); }
+    55%      { transform:scale(1); }
+  }
+  @keyframes auf { to { opacity:1; transform:none; } }
+  @keyframes glanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
+
+  /* Aufsteigende Herzen */
+  .flieg { position:fixed; bottom:-60px; z-index:1; pointer-events:none;
+           animation:steig var(--d) linear forwards; }
+  .flieg svg { display:block; width:100%; height:100%; animation:wieg var(--s) ease-in-out infinite alternate; }
+  @keyframes steig {
+    0%   { transform:translateY(0) rotate(var(--r)); opacity:0; }
+    10%  { opacity:var(--o); }
+    85%  { opacity:var(--o); }
+    100% { transform:translateY(calc(-100vh - 120px)) rotate(calc(var(--r) * -1)); opacity:0; }
+  }
+  @keyframes wieg { from { transform:translateX(calc(var(--x) * -1)); } to { transform:translateX(var(--x)); } }
+
+  /* Herzen beim Klicken */
+  .platz { position:fixed; z-index:3; pointer-events:none; width:var(--g); height:var(--g); margin:calc(var(--g) / -2);
+           animation:platz .9s cubic-bezier(.2,.7,.3,1) forwards; }
+  .platz svg { display:block; width:100%; height:100%; }
+  @keyframes platz {
+    0%   { transform:translate(0, 0) scale(.3); opacity:1; }
+    100% { transform:translate(var(--dx), var(--dy)) scale(1); opacity:0; }
+  }
+
+  .hinweis { position:fixed; bottom:14px; left:0; right:0; text-align:center; z-index:2;
+             font-size:13px; letter-spacing:.12em; color:rgba(140, 20, 50, .55); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .herz, .text .w3 { animation:none; }
+    .text span { animation:none; opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="herz" role="img" aria-label="Ich liebe Nadine">
+    <svg viewBox="0 0 100 90" aria-hidden="true">
+      <defs>
+        <linearGradient id="fuellung" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stop-color="#ff6b81"/>
+          <stop offset=".55" stop-color="#e63950"/>
+          <stop offset="1" stop-color="#b3123a"/>
+        </linearGradient>
+        <radialGradient id="licht" cx=".3" cy=".25" r=".35">
+          <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <path d="M50 88 C20 65 2 45 2 27 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 27 C98 45 80 65 50 88 Z" fill="url(#fuellung)"/>
+      <path d="M50 88 C20 65 2 45 2 27 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 27 C98 45 80 65 50 88 Z" fill="url(#licht)"/>
+    </svg>
+    <div class="text" aria-hidden="true">
+      <span class="w1">ICH</span>
+      <span class="w2">LIEBE</span>
+      <span class="w3">NADINE</span>
+    </div>
+  </div>
+  <div class="hinweis">Tippen für mehr Herzen</div>
+
+<script>
+  const HERZ = 'M50 88 C20 65 2 45 2 27 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 27 C98 45 80 65 50 88 Z';
+  const FARBEN = ['#e63950', '#ff6b81', '#ff8fab', '#f7c6d0', '#c9a227', '#d81b60'];
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zufall = (a, b) => a + Math.random() * (b - a);
+
+  function herzSvg(farbe) {
+    return '<svg viewBox="0 0 100 90" aria-hidden="true"><path d="' + HERZ + '" fill="' + farbe + '"/></svg>';
+  }
+
+  // Herzen, die von unten aufsteigen
+  function aufsteigen() {
+    const el = document.createElement('div');
+    const groesse = zufall(14, 48);
+    el.className = 'flieg';
+    el.style.width = groesse + 'px';
+    el.style.height = (groesse * 0.9) + 'px';
+    el.style.left = zufall(-2, 98) + 'vw';
+    el.style.setProperty('--d', zufall(6, 12) + 's');
+    el.style.setProperty('--s', zufall(1.2, 2.4) + 's');
+    el.style.setProperty('--x', zufall(10, 40) + 'px');
+    el.style.setProperty('--r', zufall(-25, 25) + 'deg');
+    el.style.setProperty('--o', zufall(.55, .95));
+    el.innerHTML = herzSvg(FARBEN[Math.floor(Math.random() * FARBEN.length)]);
+    el.addEventListener('animationend', e => { if (e.animationName === 'steig') el.remove(); });
+    document.body.appendChild(el);
+  }
+
+  // Herzen, die beim Klicken oder Tippen auseinanderfliegen
+  function platzen(x, y) {
+    const anzahl = 16;
+    for (let i = 0; i < anzahl; i++) {
+      const el = document.createElement('div');
+      const winkel = (i / anzahl) * Math.PI * 2 + zufall(-.2, .2);
+      const weite = zufall(70, 170);
+      el.className = 'platz';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.setProperty('--g', zufall(14, 30) + 'px');
+      el.style.setProperty('--dx', Math.cos(winkel) * weite + 'px');
+      el.style.setProperty('--dy', Math.sin(winkel) * weite + 'px');
+      el.innerHTML = herzSvg(FARBEN[i % FARBEN.length]);
+      el.addEventListener('animationend', () => el.remove());
+      document.body.appendChild(el);
+    }
+  }
+
+  document.addEventListener('pointerdown', e => platzen(e.clientX, e.clientY));
+
+  if (!ruhig) {
+    for (let i = 0; i < 8; i++) setTimeout(aufsteigen, i * 300);
+    setInterval(() => { if (document.querySelectorAll('.flieg').length < 45) aufsteigen(); }, 280);
+  }
+</script>
+</body>
+</html>
