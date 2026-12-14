@@ -5,7 +5,7 @@
 | karte.html | Karte aller Gold- und Silberschmiede, Hover-Infos, Video-Klick (Museum, Jarosinski & Vaugoin) | 600 px |
 | zeitstrahl-geschichte.html | Zeitstrahl Geschichte des Gold- und Silberschmiedens | 620 px |
 | zeitstrahl-jarosinski-vaugoin.html | Zeitstrahl Jarosinski & Vaugoin | 620 px |
-| ich-liebe-nadine.html | Schlagendes Herz „ICH LIEBE NADINE“ mit aufsteigenden Herzen, Tippen lässt Herzen platzen | 600 px |
+| ich-liebe-nadine.html | Schlagendes Herz „ICH LIEBE NADINE“ mit aufsteigenden Herzen und zwei küssenden Affen; ab dem ersten Tippen werfen die Affen wild mit Herzen | 600 px |
 | index.html | Übersicht mit allen Einbettungs-URLs zum Kopieren | – |
 
 ## Online stellen (GitHub Pages)
@@ -13,7 +13,7 @@
 1. Alle Dateien dieses Ordners ins Repo hochladen (auf GitHub: „Add file“ → „Upload files“, alles hineinziehen, „Commit changes“).
 2. Im Repo: **Settings → Pages → Branch: main, Ordner: / (root) → Save**.
 3. Nach 1–2 Minuten erscheint dort die Adresse, z. B. `https://BENUTZERNAME.github.io/REPONAME/`.
-   Diese Seite (index.html) zeigt die fertigen URLs der drei Elemente.
+   Diese Seite (index.html) zeigt die fertigen URLs aller Elemente.
 
 Hinweis: GitHub Pages ist bei kostenlosen Konten nur für **öffentliche** Repos verfügbar.
 
