@@ -36,9 +36,10 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
 ## Quellen
 
 - Betriebe: WKO Firmen A–Z, Stand Dezember 2026. Geokodierung: OpenStreetMap/Nominatim.
+- Grundkarte: basemap.at (Graustufen), CC BY 4.0.
 - Geschichte: Wien Geschichte Wiki, Stichwort „Goldschmiede“.
 - Jarosinski & Vaugoin: siehe Quellenangaben in den Popups. Einträge mit „Hinweis zur Prüfung“ bitte klären.
 
 ## Datenschutz
 
-Geladen werden: Kartenkacheln von CARTO, Leaflet von cdnjs, Videos von YouTube (youtube-nocookie) bzw. Vimeo.
+Geladen werden: Kartenkacheln von basemap.at (Server der Stadt Wien), Leaflet von cdnjs, Videos von YouTube (youtube-nocookie) bzw. Vimeo.

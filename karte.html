@@ -12,7 +12,7 @@
   html, body { margin:0; height:100%; background:var(--paper); font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
   #map { position:absolute; inset:0; background:#eee; }
   /* Schwarz-Weiß-Karte */
-  .leaflet-tile-pane { filter: grayscale(1) contrast(1.08) brightness(1.02); }
+  .leaflet-tile-pane { filter: grayscale(1) contrast(1.15); }
 
   .dot { width:14px; height:14px; border-radius:50%; border:1.5px solid #fff; box-sizing:border-box;
          box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.35); transition:transform .15s ease; cursor:pointer; }
@@ -2089,9 +2089,10 @@ const ORTE = [
 
 /* ===================================================================== */
 const map = L.map('map', { scrollWheelZoom:false, zoomSnap:0.25, minZoom:11, maxZoom:18 });
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  subdomains:'abcd', maxZoom:19,
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+/* Grundkarte: basemap.at in Graustufen (amtliche Karte Österreichs, frei nutzbar mit Quellenangabe, kein Schlüssel nötig) */
+L.tileLayer('https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', {
+  maxZoom:19,
+  attribution:'Grundkarte: <a href="https://basemap.at">basemap.at</a> (CC BY 4.0)'
 }).addTo(map);
 
 /* Dicht beieinander liegende Punkte werden zu Gruppen zusammengefasst, ab Zoomstufe 16 einzeln */
