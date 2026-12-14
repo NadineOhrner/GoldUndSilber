@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold- und Silberschmiede Wien – Pageflow-Elemente</title>
+<style>
+  body { margin:0; padding:40px 24px; background:#fafafa; color:#111; font-family:Georgia, "Times New Roman", serif; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-weight:normal; font-size:26px; margin:0 0 6px; }
+  p.lead { color:#555; margin:0 0 28px; }
+  .el { border-top:1px solid #111; padding:16px 0 20px; }
+  .el h2 { font-weight:normal; font-size:19px; margin:0 0 6px; }
+  .el a.open { color:#111; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  code { flex:1; min-width:240px; background:#fff; border:1px solid #ccc; padding:8px 10px; font-size:13px; word-break:break-all; }
+  button { font-family:inherit; border:1px solid #111; background:#fff; padding:8px 12px; cursor:pointer; }
+  button:hover { background:#111; color:#fff; }
+  .h { font-size:13px; color:#666; margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gold- und Silberschmiede Wien</h1>
+  <p class="lead">Diese URLs in Pageflow unter <b>+ → Iframe Embed</b> einfügen.</p>
+
+  <div class="el"><h2>Karte</h2><a class="open" href="karte.html" target="_blank">Öffnen</a>
+    <div class="row"><code data-f="karte.html"></code><button>Kopieren</button></div><div class="h">Empfohlene Höhe: 600 px</div></div>
+
+  <div class="el"><h2>Zeitstrahl: Geschichte des Gold- und Silberschmiedens</h2><a class="open" href="zeitstrahl-geschichte.html" target="_blank">Öffnen</a>
+    <div class="row"><code data-f="zeitstrahl-geschichte.html"></code><button>Kopieren</button></div><div class="h">Empfohlene Höhe: 620 px</div></div>
+
+  <div class="el"><h2>Zeitstrahl: Jarosinski &amp; Vaugoin</h2><a class="open" href="zeitstrahl-jarosinski-vaugoin.html" target="_blank">Öffnen</a>
+    <div class="row"><code data-f="zeitstrahl-jarosinski-vaugoin.html"></code><button>Kopieren</button></div><div class="h">Empfohlene Höhe: 620 px</div></div>
+</main>
+<script>
+  const base = location.href.replace(/[^/]*$/, '');
+  document.querySelectorAll('code[data-f]').forEach(c => {
+    c.textContent = base + c.dataset.f;
+    const b = c.nextElementSibling;
+    b.onclick = () => navigator.clipboard.writeText(c.textContent).then(() => { b.textContent = 'Kopiert'; setTimeout(() => b.textContent = 'Kopieren', 1500); });
+  });
+</script>
+</body>
+</html>

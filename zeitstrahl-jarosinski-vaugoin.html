@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarosinski &amp; Vaugoin – Die Silberschmiede</title>
+<style>
+  :root { --ink:#111; --paper:#fafafa; --mute:#777; --line:#111; --gold:#c9a227; --card:260px; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:Georgia, "Times New Roman", serif; }
+  body { display:flex; flex-direction:column; overflow:hidden; }
+
+  header { padding:18px 22px 6px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
+  header h1 { margin:0; font-weight:normal; font-size:clamp(18px, 2.4vw, 26px); letter-spacing:.02em; }
+  header .count { font-size:13px; color:var(--mute); white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+  .stage { position:relative; flex:1; min-height:0; display:flex; align-items:center; }
+  .viewport { overflow:hidden; width:100%; height:100%; padding:0 64px; }
+  .track { position:relative; display:flex; gap:28px; height:100%; align-items:center; transition:transform .55s cubic-bezier(.22,.7,.2,1); will-change:transform; }
+  /* Linie */
+  .track::before { content:""; position:absolute; left:-2000px; right:-2000px; top:50%; border-top:1px solid var(--line); }
+
+  .item { position:relative; flex:0 0 var(--card); height:100%; display:flex; flex-direction:column; }
+  .item .top, .item .bottom { flex:1; display:flex; flex-direction:column; }
+  .item .top { justify-content:flex-end; padding-bottom:16px; }
+  .item .bottom { justify-content:flex-start; padding-top:22px; }
+  .item.click { cursor:pointer; }
+  .item .node { position:absolute; left:18px; top:50%; width:13px; height:13px; margin-top:-6.5px; border-radius:50%; background:var(--paper); border:1.5px solid var(--ink); z-index:1; transition:background .2s; }
+  .item.active .node, .item:hover .node { background:var(--gold); border-color:var(--gold); }
+
+  .year { font-size:clamp(26px, 3.2vw, 38px); line-height:1; letter-spacing:-.01em; font-variant-numeric:lining-nums; }
+  .year small { font-size:.45em; color:var(--mute); letter-spacing:.06em; margin-right:4px; vertical-align:middle; }
+  .ttl { font-size:16px; line-height:1.25; }
+  .txt { font-size:13.5px; line-height:1.45; color:#333; margin-top:8px; }
+  .img { width:100%; height:min(150px, 24vh); margin-bottom:12px; background:#e6e6e6; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  .img img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); transition:filter .3s; }
+  .item:hover .img img { filter:grayscale(0); }
+
+  .more { display:inline-flex; align-items:center; gap:6px; margin-top:10px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); border-bottom:1px solid var(--gold); padding-bottom:2px; align-self:flex-start; background:none; border-top:0; border-left:0; border-right:0; font-family:inherit; cursor:pointer; }
+  .more:hover { color:var(--gold); }
+
+  .nav { position:absolute; top:50%; transform:translateY(-50%); z-index:5; width:44px; height:44px; border:1px solid var(--ink); background:var(--paper); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .2s, color .2s, opacity .2s; }
+  .nav:hover { background:var(--ink); color:var(--paper); }
+  .nav:disabled { opacity:.2; cursor:default; background:var(--paper); color:var(--ink); }
+  .nav.prev { left:10px; } .nav.next { right:10px; }
+  .nav svg { width:18px; height:18px; }
+
+  .dots { display:flex; justify-content:center; gap:6px; padding:8px 0 16px; flex-wrap:wrap; }
+  .dots button { width:8px; height:8px; border-radius:50%; border:1px solid var(--ink); background:transparent; padding:0; cursor:pointer; }
+  .dots button.on { background:var(--ink); }
+
+  /* Popup */
+  .modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.78); display:none; align-items:center; justify-content:center; padding:18px; }
+  .modal.open { display:flex; }
+  .box { background:var(--paper); width:min(760px,100%); max-height:100%; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  .box .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:18px 20px 8px; }
+  .box .head .y { font-size:13px; color:var(--mute); letter-spacing:.08em; }
+  .box .head h2 { margin:2px 0 0; font-weight:normal; font-size:22px; }
+  .box .close { flex:0 0 36px; height:36px; border:1px solid var(--ink); background:none; font-size:20px; cursor:pointer; font-family:inherit; }
+  .box .close:hover { background:var(--ink); color:var(--paper); }
+  .box .media { position:relative; aspect-ratio:16/9; background:#000; }
+  .box .media iframe, .box .media video { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .box .media img { width:100%; height:100%; object-fit:cover; display:block; }
+  .box .media .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+  .box .body { padding:16px 20px 20px; font-size:15px; line-height:1.6; }
+  .box .body p { margin:0 0 .8em; }
+  .box .q { font-size:12px; color:var(--mute); border-top:1px solid #ddd; padding-top:10px; margin-top:6px; }
+
+  @media (max-width:600px) {
+    :root { --card:78vw; }
+    .viewport { padding:0 14px; }
+    .nav { top:auto; bottom:6px; transform:none; width:38px; height:38px; }
+    .nav.prev { left:auto; right:56px; } .nav.next { right:12px; }
+    header { padding:14px 14px 4px; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Jarosinski &amp; Vaugoin – Die Silberschmiede</h1><div class="count" id="count"></div></header>
+<div class="stage">
+  <button class="nav prev" id="prev" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="viewport" id="vp"><div class="track" id="track"></div></div>
+  <button class="nav next" id="next" aria-label="Weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div class="dots" id="dots"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="head"><div><div class="y" id="mYear"></div><h2 id="mTitle"></h2></div><button class="close" id="mClose" aria-label="Schließen">×</button></div>
+    <div class="media" id="mMedia"></div>
+    <div class="body"><div id="mText"></div><div class="q" id="mSrc"></div></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DATEN ZUM BEARBEITEN
+   jahr:   Anzeige, z. B. "1527" oder "um 1170"
+   titel:  kurze Überschrift
+   text:   kurzer Text auf dem Zeitstrahl
+   bild:   Bild-URL (optional; leer = grauer Platzhalter, null = kein Bild)
+   popup:  optional. Wenn vorhanden, ist der Eintrag anklickbar.
+           { text: "längerer Text", video: "YouTube/Vimeo/.mp4-Link", bild: "URL" }
+   quelle: wird im Popup klein angezeigt
+   ===================================================================== */
+const EINTRAEGE = [
+  {
+    "jahr": "1773",
+    "titel": "Von Frankreich nach Wien",
+    "text": "Die Familie Vaugoin kommt aus Frankreich nach Wien – mit dem Wissen von Generationen von Silberschmieden.",
+    "bild": "",
+    "popup": {
+      "text": "Laut der Familie Vaugoin reicht ihre Geschichte vor die Firmengründung zurück: 1773 kam die Familie aus Frankreich nach Wien.\n\n[Platzhalter – Text redaktionell ergänzen]",
+      "videoPlatzhalter": true
+    },
+    "quelle": "Interview mit Jarosinski & Vaugoin, Cabana Magazine („Atlas of Craftsmanship“)"
+  },
+  {
+    "jahr": "1847",
+    "titel": "Gründung",
+    "text": "Carl Vaugoin gründet die Silberschmiede.",
+    "bild": "",
+    "popup": {
+      "text": "Die meisten Quellen nennen 1847 als Gründungsjahr, darunter die Firma selbst.\n\nHinweis zur Prüfung: Eine Seite von Homo Faber (2022) nennt stattdessen 1873.\n\n[Platzhalter – Text redaktionell ergänzen]"
+    },
+    "quelle": "Homo Faber; Vienna Design Week; Meisterstrasse"
+  },
+  {
+    "jahr": "1903 / 1910",
+    "titel": "Jarosinski & Vaugoin",
+    "text": "Zusammenschluss mit der Werkstatt von L. Jarosinski. Seither sitzt die Firma in der Zieglergasse 24.",
+    "bild": "",
+    "popup": {
+      "text": "Die Familie Vaugoin legt ihr Geschäft mit dem der Familie Jarosinski zusammen. Gemeinsam beziehen sie die Zieglergasse 24 im 7. Bezirk – bis heute Werkstatt und Geschäft.\n\nHinweis zur Prüfung: Die Quellen widersprechen sich beim Jahr (1903 bzw. 1910)."
+    },
+    "quelle": "Airmail (1903); Homo Faber 2022 (1910)"
+  },
+  {
+    "jahr": "1969",
+    "titel": "Die Saliera für die Queen",
+    "text": "Für den Staatsbesuch von Queen Elizabeth II. in Wien fertigt die Werkstatt Repliken von Cellinis Saliera.",
+    "bild": "",
+    "popup": {
+      "text": "Jean-Paul Vaugoin erzählt, warum seine Vorfahren Repliken der berühmten Saliera von Benvenuto Cellini anfertigen durften: Sie waren für den Staatsbesuch der jungen Queen Elizabeth II. in Wien bestimmt.\n\nHinweis zur Prüfung: Die Quelle nennt kein Jahr. 1969 ist das Jahr des Staatsbesuchs in Österreich – bitte bestätigen.",
+      "videoPlatzhalter": true
+    },
+    "quelle": "wien.info, „Handgemacht in Wien“"
+  },
+  {
+    "jahr": "Heute",
+    "titel": "Die letzte ihrer Art",
+    "text": "In der Werkstatt im Hinterhof des Biedermeierhauses wird Silber bis heute von Hand gehämmert.",
+    "bild": "",
+    "popup": {
+      "text": "Jean-Paul Vaugoin führt den Familienbetrieb. Jarosinski & Vaugoin gilt als eine der ältesten noch bestehenden Silberschmieden der Welt, die Silberbesteck von Hand hämmern.\n\nNeben klassischen Stücken entstehen auch zeitgenössische Entwürfe, etwa von Thomas Feichtner und Sebastian Menschhorn.\n\n[Platzhalter – Text redaktionell ergänzen]",
+      "videoPlatzhalter": true
+    },
+    "quelle": "wien.info; Cabana Magazine"
+  },
+  {
+    "jahr": "Jahr",
+    "titel": "Platzhalter",
+    "text": "Weiterer Meilenstein – Text folgt.",
+    "bild": "",
+    "quelle": ""
+  }
+];
+
+/* ===================================================================== */
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const track = document.getElementById('track'), vp = document.getElementById('vp');
+const dots = document.getElementById('dots');
+
+EINTRAEGE.forEach((e, i) => {
+  const hasImg = e.bild !== null && e.bild !== undefined;
+  const imgHtml = hasImg ? `<div class="img">${e.bild ? `<img src="${esc(e.bild)}" alt="${esc(e.titel)}" loading="lazy">` : 'Bild'}</div>` : '';
+  const jahr = esc(e.jahr).replace(/^(um|ab|seit|ca\.)\s+/i, '<small>$1</small>');
+  const el = document.createElement('div');
+  el.className = 'item' + (e.popup ? ' click' : '');
+  el.dataset.i = i;
+  el.innerHTML = `<div class="top">${imgHtml}<div class="year">${jahr}</div></div><div class="node"></div>`
+    + `<div class="bottom"><div class="ttl">${esc(e.titel)}</div>${e.text ? `<div class="txt">${esc(e.text)}</div>` : ''}`
+    + `${e.popup ? `<button class="more">${e.popup.video || e.popup.videoPlatzhalter ? '▶ Video &amp; mehr' : 'Mehr erfahren'}</button>` : ''}</div>`;
+  track.appendChild(el);
+  const d = document.createElement('button'); d.setAttribute('aria-label', e.jahr); d.onclick = () => go(i); dots.appendChild(d);
+});
+
+track.addEventListener('click', ev => {
+  const c = ev.target.closest('.item'); if (!c) return;
+  const e = EINTRAEGE[+c.dataset.i]; if (e.popup) openPopup(e);
+});
+
+/* ---------- Blättern ---------- */
+let idx = 0;
+const items = [...track.children];
+function perView() { const w = items[0].getBoundingClientRect().width + 28; return Math.max(1, Math.floor((vp.clientWidth - 128 + 28) / w)); }
+function maxIdx() { return Math.max(0, items.length - perView()); }
+function go(i) {
+  idx = Math.min(Math.max(0, i), maxIdx());
+  track.style.transform = `translateX(${-items[idx].offsetLeft}px)`;
+  document.getElementById('prev').disabled = idx === 0;
+  document.getElementById('next').disabled = idx >= maxIdx();
+  const pv = perView();
+  items.forEach((it, k) => it.classList.toggle('active', k === idx));
+  [...dots.children].forEach((d, k) => d.classList.toggle('on', k >= idx && k < idx + pv));
+  document.getElementById('count').textContent = `${idx + 1}–${Math.min(items.length, idx + pv)} von ${items.length}`;
+}
+document.getElementById('prev').onclick = () => go(idx - Math.max(1, perView() - 1));
+document.getElementById('next').onclick = () => go(idx + Math.max(1, perView() - 1));
+document.addEventListener('keydown', e => { if (document.getElementById('modal').classList.contains('open')) return; if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1); });
+let tx = null; vp.addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive:true });
+vp.addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1)); tx = null; });
+window.addEventListener('resize', () => go(idx));
+go(0);
+
+/* ---------- Popup ---------- */
+const modal = document.getElementById('modal'), media = document.getElementById('mMedia');
+function embed(u) {
+  let m;
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))) return `<iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return `<iframe src="https://player.vimeo.com/video/${m[1]}?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  return `<video src="${esc(u)}" controls autoplay playsinline></video>`;
+}
+function openPopup(e) {
+  const p = e.popup;
+  document.getElementById('mYear').textContent = e.jahr;
+  document.getElementById('mTitle').textContent = e.titel;
+  if (p.video) { media.style.display = ''; media.innerHTML = embed(p.video); }
+  else if (p.bild) { media.style.display = ''; media.innerHTML = `<img src="${esc(p.bild)}" alt="">`; }
+  else if (p.videoPlatzhalter) { media.style.display = ''; media.innerHTML = '<div class="ph">Video folgt</div>'; }
+  else { media.style.display = 'none'; media.innerHTML = ''; }
+  document.getElementById('mText').innerHTML = (p.text || '').split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join('');
+  document.getElementById('mSrc').textContent = e.quelle ? 'Quelle: ' + e.quelle : '';
+  document.getElementById('mSrc').style.display = e.quelle ? '' : 'none';
+  modal.classList.add('open');
+}
+function closePopup() { modal.classList.remove('open'); media.innerHTML = ''; }
+document.getElementById('mClose').onclick = closePopup;
+modal.addEventListener('click', e => { if (e.target === modal) closePopup(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+</script>
+</body>
+</html>

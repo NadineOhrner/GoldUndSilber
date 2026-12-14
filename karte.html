@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold- und Silberschmiede in Wien</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<style>
+  :root { --ink:#111; --paper:#fafafa; --gold:#c9a227; --gold-hi:#f6e3a1; --gold-lo:#7d5e0e; --silver:#b9bcc2; --silver-hi:#ffffff; --silver-lo:#6b6f76; }
+  html, body { margin:0; height:100%; background:var(--paper); font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
+  #map { position:absolute; inset:0; background:#eee; }
+  /* Schwarz-Weiß-Karte */
+  .leaflet-tile-pane { filter: grayscale(1) contrast(1.08) brightness(1.02); }
+
+  .dot { width:14px; height:14px; border-radius:50%; border:1.5px solid #fff; box-sizing:border-box;
+         box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.35); transition:transform .15s ease; cursor:pointer; }
+  .dot.gold   { background:radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); }
+  .dot.silber { background:radial-gradient(circle at 35% 30%, var(--silver-hi), var(--silver) 55%, var(--silver-lo)); }
+  .dot.beide  { background:linear-gradient(135deg, var(--gold-hi) 0%, var(--gold) 49%, var(--silver) 51%, var(--silver-lo) 100%); }
+  .dot:hover { transform:scale(1.45); }
+  .dot.video { width:26px; height:26px; border-width:2px; display:flex; align-items:center; justify-content:center; }
+  .dot.video::after { content:""; margin-left:3px; border-left:8px solid #111; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  .dot.video { animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 0 0 0 rgba(17,17,17,.35); } 50% { box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 0 0 9px rgba(17,17,17,0); } }
+
+  .leaflet-tooltip.tip { background:#111; color:#fafafa; border:none; border-radius:2px; padding:9px 12px; max-width:270px; white-space:normal; font-family:Georgia, 'Times New Roman', serif;
+                         box-shadow:0 6px 18px rgba(0,0,0,.3); font-size:13px; line-height:1.4; }
+  .leaflet-tooltip.tip::before { display:none; }
+  .tip .n { font-size:14.5px; margin:0 0 1px; }
+  .tip .z { font-style:italic; opacity:.75; font-size:12px; }
+  .tip .a { opacity:.8; margin-top:5px; font-size:12px; letter-spacing:.02em; }
+  .tip .sep { border-top:1px solid rgba(255,255,255,.18); margin:6px 0; }
+  .tip .v { margin-top:7px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-hi); }
+
+  .panel { position:absolute; z-index:1000; top:14px; right:14px; background:rgba(255,255,255,.94); padding:12px 14px; border:1px solid #111; max-width:240px; }
+  .panel h1 { font-size:16px; font-weight:normal; margin:0 0 8px; letter-spacing:.04em; }
+  .legend { display:grid; grid-template-columns:18px 1fr; gap:5px 8px; align-items:center; font-size:12px; }
+  .legend .dot { width:12px; height:12px; box-shadow:0 0 0 1px rgba(0,0,0,.55); animation:none; }
+  .legend .dot.video { width:16px; height:16px; }
+  .legend .dot.video::after { border-left-width:6px; border-top-width:4px; border-bottom-width:4px; margin-left:2px; }
+  /* Gruppen dicht beieinander liegender Punkte */
+  .cl { width:30px; height:30px; border-radius:50%; background:#111; color:#fff; display:flex; align-items:center; justify-content:center;
+        font:13px Georgia, serif; border:2px solid var(--gold); box-shadow:0 0 0 3px rgba(201,162,39,.25), 0 2px 6px rgba(0,0,0,.35); transition:transform .15s; }
+  .cl:hover { transform:scale(1.12); }
+  .cl.l { width:38px; height:38px; font-size:14px; }
+  .src { position:absolute; z-index:1000; bottom:4px; left:8px; font-size:10px; color:#555; background:rgba(255,255,255,.8); padding:1px 5px; }
+
+  /* Video-Popup */
+  .modal { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal.open { display:flex; }
+  .modal .box { background:#111; color:#fafafa; width:min(860px, 100%); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .modal .head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; }
+  .modal .head h2 { font-size:17px; font-weight:normal; margin:0; }
+  .modal .close { background:none; border:1px solid #666; color:#fafafa; font-size:18px; width:34px; height:34px; cursor:pointer; font-family:inherit; }
+  .modal .close:hover { border-color:#fafafa; }
+  .modal .media { position:relative; aspect-ratio:16/9; background:#000; }
+  .modal .media iframe, .modal .media video { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .modal .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font-size:14px; letter-spacing:.1em; text-transform:uppercase; }
+  .modal .txt { padding:12px 16px 16px; font-size:14px; line-height:1.5; color:#ddd; }
+
+  @media (max-width:560px) { .panel { padding:8px 10px; max-width:180px; } .panel h1 { font-size:14px; } .legend { font-size:11px; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="panel">
+  <h1>Gold- &amp; Silberschmiede in Wien</h1>
+  <div class="legend">
+    <span class="dot gold"></span><span>Goldschmied</span>
+    <span class="dot silber"></span><span>Silberschmied</span>
+    <span class="dot beide"></span><span>Gold- &amp; Silberschmied</span>
+    <span class="dot video gold"></span><span>Klicken für Video</span>
+  </div>
+</div>
+<div class="src">Quelle: WKO Firmen A–Z (Stand Dez. 2026) · Geokodierung: OpenStreetMap/Nominatim</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="head"><h2 id="mTitle"></h2><button class="close" id="mClose" aria-label="Schließen">×</button></div>
+    <div class="media" id="mMedia"></div>
+    <div class="txt" id="mText"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DATEN ZUM BEARBEITEN
+   typ:   "gold" | "silber" | "beide"
+   video: YouTube-, Vimeo- oder .mp4-Link. Leer = kein Klick-Video.
+   videoText: kurzer Text unter dem Video (optional)
+   Mehrere Betriebe an derselben Adresse stehen gemeinsam in "betriebe".
+   ===================================================================== */
+const ORTE = [
+  {
+    "adresse": "Zieglergasse 24, 1070 Wien",
+    "lat": 48.199768,
+    "lng": 16.345213,
+    "betriebe": [
+      {
+        "name": "Jarosinski & Vaugoin Silberschmiede GmbH",
+        "zusatz": "Jarosinski & Vaugoin – Die Silberschmiede"
+      }
+    ],
+    "video": "",
+    "videoPlatzhalter": true,
+    "videoTitel": "Jarosinski & Vaugoin – Die Silberschmiede",
+    "videoText": "",
+    "typ": "silber"
+  },
+  {
+    "adresse": "Nußdorfer Straße 3, Stiege II, 1090 Wien",
+    "lat": 48.222921,
+    "lng": 16.353239,
+    "betriebe": [
+      {
+        "name": "Wiener Gold- und Silberschmiedemuseum",
+        "zusatz": "Museum"
+      },
+      {
+        "name": "Alfred Josef Römer",
+        "zusatz": ""
+      }
+    ],
+    "video": "",
+    "videoPlatzhalter": true,
+    "videoTitel": "Wiener Gold- und Silberschmiedemuseum",
+    "videoText": "",
+    "typ": "beide"
+  },
+  {
+    "adresse": "Annagasse 5, 1010 Wien",
+    "lat": 48.204289,
+    "lng": 16.372288,
+    "betriebe": [
+      {
+        "name": "Ruth Huber",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Ballgasse 4, 1010 Wien",
+    "lat": 48.206224,
+    "lng": 16.373145,
+    "betriebe": [
+      {
+        "name": "Christian Köhler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Bräunerstraße 10, 1010 Wien",
+    "lat": 48.207821,
+    "lng": 16.368671,
+    "betriebe": [
+      {
+        "name": "Oliver Heemeyer Jewellery GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Dorotheergasse 17, 1010 Wien",
+    "lat": 48.206253,
+    "lng": 16.368837,
+    "betriebe": [
+      {
+        "name": "Dorotheum GmbH & Co KG",
+        "zusatz": "Dorotheum Juwelier"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Dorotheergasse 6-8, 1010 Wien",
+    "lat": 48.207956,
+    "lng": 16.369805,
+    "betriebe": [
+      {
+        "name": "Seitner & Co OG",
+        "zusatz": "Seitner Schmuckwerkstatt"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Führichgasse 4, 1010 Wien",
+    "lat": 48.204856,
+    "lng": 16.370203,
+    "betriebe": [
+      {
+        "name": "George Mazbanian",
+        "zusatz": "Mazbani Goldschmiedemeister"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Graben 12, 1010 Wien",
+    "lat": 48.208205,
+    "lng": 16.369903,
+    "betriebe": [
+      {
+        "name": "Anton Haban Gesellschaft m.b.H.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Graben 13, 1010 Wien",
+    "lat": 48.20816,
+    "lng": 16.369262,
+    "betriebe": [
+      {
+        "name": "Anton Heldwein Gesellschaft m.b.H. & Co.KG",
+        "zusatz": "Anton Heldwein - Juwelier"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Habsburgergasse 1-1A, 1010 Wien",
+    "lat": 48.208671,
+    "lng": 16.368964,
+    "betriebe": [
+      {
+        "name": "Rudolf Schöllerl",
+        "zusatz": "Goldschmied, Juwelier, Schmuckerzeugung"
+      },
+      {
+        "name": "Arno Hänsel",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Habsburgergasse 9, 1010 Wien",
+    "lat": 48.207694,
+    "lng": 16.368046,
+    "betriebe": [
+      {
+        "name": "Julius Hügler Gold- und Silberschmiede GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "beide",
+    "video": ""
+  },
+  {
+    "adresse": "Herrengasse 6-8, 1010 Wien",
+    "lat": 48.208797,
+    "lng": 16.366421,
+    "betriebe": [
+      {
+        "name": "Adeline Marie Lageder",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Himmelpfortgasse 7, 1010 Wien",
+    "lat": 48.205761,
+    "lng": 16.372608,
+    "betriebe": [
+      {
+        "name": "Robert Elmer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Jasomirgottstraße 3, 1010 Wien",
+    "lat": 48.208983,
+    "lng": 16.371876,
+    "betriebe": [
+      {
+        "name": "Schmuckatelier Nemec e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kleeblattgasse 9, 1010 Wien",
+    "lat": 48.210876,
+    "lng": 16.370215,
+    "betriebe": [
+      {
+        "name": "RINGKING KG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kohlmarkt 11, 1010 Wien",
+    "lat": 48.208487,
+    "lng": 16.367384,
+    "betriebe": [
+      {
+        "name": "Wolfgang Dworzack",
+        "zusatz": ""
+      },
+      {
+        "name": "Franz Fischmeister",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kohlmarkt 12, 1010 Wien",
+    "lat": 48.20871,
+    "lng": 16.367296,
+    "betriebe": [
+      {
+        "name": "Ralph Hochgatterer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kohlmarkt 7, 1010 Wien",
+    "lat": 48.208882,
+    "lng": 16.367924,
+    "betriebe": [
+      {
+        "name": "Schullin Wien GmbH",
+        "zusatz": "Schullin"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kupferschmiedgasse 2, 1010 Wien",
+    "lat": 48.206867,
+    "lng": 16.371237,
+    "betriebe": [
+      {
+        "name": "Susanne Schinkowitsch",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kärntner Straße 32, 1010 Wien",
+    "lat": 48.204487,
+    "lng": 16.37047,
+    "betriebe": [
+      {
+        "name": "Juwelier Wagner Gesellschaft m.b.H.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kärntner Straße 8, 1010 Wien",
+    "lat": 48.207274,
+    "lng": 16.371494,
+    "betriebe": [
+      {
+        "name": "Kafka & Stingic OG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neuer Markt 15, 1010 Wien",
+    "lat": 48.206584,
+    "lng": 16.370624,
+    "betriebe": [
+      {
+        "name": "A.E. Köchert Juweliere Gesellschaft m.b.H.",
+        "zusatz": "A. E. Köchert"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Opernring 1, 1010 Wien",
+    "lat": 48.202179,
+    "lng": 16.36891,
+    "betriebe": [
+      {
+        "name": "Christian Maschek",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Petersplatz 9, 1010 Wien",
+    "lat": 48.209727,
+    "lng": 16.370519,
+    "betriebe": [
+      {
+        "name": "Elisabeth Christine Krainer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Rudolfsplatz 2, 1010 Wien",
+    "lat": 48.214952,
+    "lng": 16.371736,
+    "betriebe": [
+      {
+        "name": "Arsen Melkumyan",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schulerstraße 6, 1010 Wien",
+    "lat": 48.208322,
+    "lng": 16.374893,
+    "betriebe": [
+      {
+        "name": "Alexander Kozel",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schulhof 2, 1010 Wien",
+    "lat": 48.210857,
+    "lng": 16.369329,
+    "betriebe": [
+      {
+        "name": "Stefanie Margareta Glatz",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Seilergasse 1, 1010 Wien",
+    "lat": 48.207828,
+    "lng": 16.371308,
+    "betriebe": [
+      {
+        "name": "Tesarik GmbH",
+        "zusatz": "Atelier für Feinjuwelen"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Singerstraße 5, 1010 Wien",
+    "lat": 48.207816,
+    "lng": 16.372579,
+    "betriebe": [
+      {
+        "name": "Parnak Mikiryan",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Sonnenfelsgasse 11, 1010 Wien",
+    "lat": 48.209506,
+    "lng": 16.376289,
+    "betriebe": [
+      {
+        "name": "Tina Decker Jewelry KG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Spiegelgasse 11, 1010 Wien",
+    "lat": 48.207133,
+    "lng": 16.370165,
+    "betriebe": [
+      {
+        "name": "Daniel Andrés Cazón Garzotto",
+        "zusatz": ""
+      },
+      {
+        "name": "Robert Palkowitz",
+        "zusatz": ""
+      },
+      {
+        "name": "Maximilian Alexander Semler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Spiegelgasse 2, 1010 Wien",
+    "lat": 48.207756,
+    "lng": 16.370265,
+    "betriebe": [
+      {
+        "name": "Peter Ostřižek",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Spiegelgasse 25, 1010 Wien",
+    "lat": 48.205828,
+    "lng": 16.369025,
+    "betriebe": [
+      {
+        "name": "Mag. Elisabeth Therese Habig",
+        "zusatz": "Elisabeth Habig"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Spiegelgasse 5, 1010 Wien",
+    "lat": 48.207605,
+    "lng": 16.370443,
+    "betriebe": [
+      {
+        "name": "M. SKREIN Ges.m.b.H.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Stallburggasse 4, 1010 Wien",
+    "lat": 48.207626,
+    "lng": 16.36794,
+    "betriebe": [
+      {
+        "name": "J. F. Wrana e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Steindlgasse 2, 1010 Wien",
+    "lat": 48.210404,
+    "lng": 16.369756,
+    "betriebe": [
+      {
+        "name": "Maggie Hall e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Trattnerhof 2, 1010 Wien",
+    "lat": 48.208779,
+    "lng": 16.370887,
+    "betriebe": [
+      {
+        "name": "Atelier Kreutzer e.U.",
+        "zusatz": ""
+      },
+      {
+        "name": "Hans Wallner",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Tuchlauben 17, 1010 Wien",
+    "lat": 48.210955,
+    "lng": 16.370578,
+    "betriebe": [
+      {
+        "name": "Katie g. Jewellery OG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Tuchlauben 7A, 1010 Wien",
+    "lat": 48.210075,
+    "lng": 16.369508,
+    "betriebe": [
+      {
+        "name": "Gold & Co Luxury Goods Handels GmbH",
+        "zusatz": "Gold & Co"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Weihburggasse 21, 1010 Wien",
+    "lat": 48.205867,
+    "lng": 16.375182,
+    "betriebe": [
+      {
+        "name": "Sabine Bomm",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Weihburggasse 8, 1010 Wien",
+    "lat": 48.206773,
+    "lng": 16.373236,
+    "betriebe": [
+      {
+        "name": "Gabriela Breisach",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Wollzeile 1-3, 1010 Wien",
+    "lat": 48.209598,
+    "lng": 16.373908,
+    "betriebe": [
+      {
+        "name": "S.a.l.a.r. Goldschmiedekunst e.U.",
+        "zusatz": "Salar Goldschmiedekunst"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Wollzeile 22, 1010 Wien",
+    "lat": 48.208181,
+    "lng": 16.376639,
+    "betriebe": [
+      {
+        "name": "Otto Feiler e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Mayergasse 3, 1020 Wien",
+    "lat": 48.216646,
+    "lng": 16.389492,
+    "betriebe": [
+      {
+        "name": "Mag.Dr. Cornelia Gänger",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Rustenschacherallee 44-56, 1020 Wien",
+    "lat": 48.203901,
+    "lng": 16.403668,
+    "betriebe": [
+      {
+        "name": "Leopold Rössler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Taborstraße 36-38, 1020 Wien",
+    "lat": 48.218485,
+    "lng": 16.381236,
+    "betriebe": [
+      {
+        "name": "HELVETIA-INTERNATIONAL Susanne Forstinger GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Taborstraße 79, 1020 Wien",
+    "lat": 48.224268,
+    "lng": 16.382948,
+    "betriebe": [
+      {
+        "name": "Mag. (FH) Stefan Nikl",
+        "zusatz": "Goldschmiede Nikl"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Dapontegasse 5, 1030 Wien",
+    "lat": 48.197993,
+    "lng": 16.388956,
+    "betriebe": [
+      {
+        "name": "Meisterin Julia Katharina Rosenkranz",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Landstraßer Hauptstraße 102, 1030 Wien",
+    "lat": 48.198369,
+    "lng": 16.394504,
+    "betriebe": [
+      {
+        "name": "Janusz Pleciak",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Landstraßer Hauptstraße 33, 1030 Wien",
+    "lat": 48.203691,
+    "lng": 16.389703,
+    "betriebe": [
+      {
+        "name": "Sabine Barth",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Landstraßer Hauptstraße 67, 1030 Wien",
+    "lat": 48.20113,
+    "lng": 16.392518,
+    "betriebe": [
+      {
+        "name": "Bijoutique Uhren und Schmuck HandelsgesmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Landstraßer Hauptstraße 8, 1030 Wien",
+    "lat": 48.205087,
+    "lng": 16.387182,
+    "betriebe": [
+      {
+        "name": "Gold & Co Luxury Goods Handels GmbH",
+        "zusatz": "Gold & Co"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neulinggasse 18, 1030 Wien",
+    "lat": 48.199207,
+    "lng": 16.389165,
+    "betriebe": [
+      {
+        "name": "Mueski OG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Rennweg 2, 1030 Wien",
+    "lat": 48.196658,
+    "lng": 16.376064,
+    "betriebe": [
+      {
+        "name": "GEMTRADE GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Salmgasse 11, 1030 Wien",
+    "lat": 48.204726,
+    "lng": 16.392113,
+    "betriebe": [
+      {
+        "name": "Mst. Marlene Barbara Schmidt",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Johann-Strauß-Gasse 10-14, 1040 Wien",
+    "lat": 48.18877,
+    "lng": 16.366829,
+    "betriebe": [
+      {
+        "name": "Klaus Andreas Müller",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kolschitzkygasse 14-18, 1040 Wien",
+    "lat": 48.187563,
+    "lng": 16.370389,
+    "betriebe": [
+      {
+        "name": "Mst. Olga Wolff, BA",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lambrechtgasse 12, 1040 Wien",
+    "lat": 48.190559,
+    "lng": 16.364714,
+    "betriebe": [
+      {
+        "name": "HSFT Gold- und Silberschmied KG",
+        "zusatz": ""
+      },
+      {
+        "name": "Hratch Nahabedian",
+        "zusatz": ""
+      }
+    ],
+    "typ": "beide",
+    "video": ""
+  },
+  {
+    "adresse": "Schönburgstraße 14, 1040 Wien",
+    "lat": 48.189136,
+    "lng": 16.367316,
+    "betriebe": [
+      {
+        "name": "Maria Schenk Gräfin von Stauffenberg",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Taubstummengasse 8, 1040 Wien",
+    "lat": 48.195259,
+    "lng": 16.371396,
+    "betriebe": [
+      {
+        "name": "Sophie Marietta Anna Katharina Ledochowski",
+        "zusatz": "Sophie Salm Jagdabzeichen"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Am Hundsturm 10, 1050 Wien",
+    "lat": 48.188099,
+    "lng": 16.347997,
+    "betriebe": [
+      {
+        "name": "Hans Schuster",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Margaretenplatz 6, 1050 Wien",
+    "lat": 48.191875,
+    "lng": 16.358211,
+    "betriebe": [
+      {
+        "name": "Otto Papalecca",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Pilgramgasse 3, 1050 Wien",
+    "lat": 48.191735,
+    "lng": 16.357047,
+    "betriebe": [
+      {
+        "name": "Michael Rasch",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schönbrunner Straße 27, 1050 Wien",
+    "lat": 48.193475,
+    "lng": 16.358807,
+    "betriebe": [
+      {
+        "name": "Mag. Lidia Petrovski",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schönbrunner Straße 74, 1050 Wien",
+    "lat": 48.189479,
+    "lng": 16.351797,
+    "betriebe": [
+      {
+        "name": "Mag. Elisabeth Eigenthaler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Brückengasse 14, 1060 Wien",
+    "lat": 48.191152,
+    "lng": 16.348487,
+    "betriebe": [
+      {
+        "name": "TUKOA e.U.",
+        "zusatz": "TUKOA Jewellery Design"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Bürgerspitalgasse 18, 1060 Wien",
+    "lat": 48.193751,
+    "lng": 16.341871,
+    "betriebe": [
+      {
+        "name": "Katharina Anna Reimann, M.F.A.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Corneliusgasse 2, 1060 Wien",
+    "lat": 48.195584,
+    "lng": 16.352872,
+    "betriebe": [
+      {
+        "name": "Wilhelm Bauer KG Gold- und Silberschmiede",
+        "zusatz": ""
+      }
+    ],
+    "typ": "beide",
+    "video": ""
+  },
+  {
+    "adresse": "Gumpendorfer Straße 114, 1060 Wien",
+    "lat": 48.190853,
+    "lng": 16.344719,
+    "betriebe": [
+      {
+        "name": "Gerda Guggenberger",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Gumpendorfer Straße 69, 1060 Wien",
+    "lat": 48.195226,
+    "lng": 16.3512,
+    "betriebe": [
+      {
+        "name": "Robert Černy",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hirschengasse 2, 1060 Wien",
+    "lat": 48.193416,
+    "lng": 16.349045,
+    "betriebe": [
+      {
+        "name": "Mag. (FH) Patrick Mario Hainzl",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Stumpergasse 49, 1060 Wien",
+    "lat": 48.194641,
+    "lng": 16.343469,
+    "betriebe": [
+      {
+        "name": "Alexander Kozel",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Webgasse 22, 1060 Wien",
+    "lat": 48.194233,
+    "lng": 16.346585,
+    "betriebe": [
+      {
+        "name": "studio.OBRA e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Webgasse 28, 1060 Wien",
+    "lat": 48.194701,
+    "lng": 16.34612,
+    "betriebe": [
+      {
+        "name": "Franz Pretsch",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Andreasgasse 5, 1070 Wien",
+    "lat": 48.198345,
+    "lng": 16.347193,
+    "betriebe": [
+      {
+        "name": "Martina Hartinger",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kaiserstraße 44-46, 1070 Wien",
+    "lat": 48.20125,
+    "lng": 16.340768,
+    "betriebe": [
+      {
+        "name": "Edwin Zaloha",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kaiserstraße 74, 1070 Wien",
+    "lat": 48.204658,
+    "lng": 16.340155,
+    "betriebe": [
+      {
+        "name": "Pavian Plugs e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lindengasse 25, 1070 Wien",
+    "lat": 48.200305,
+    "lng": 16.352059,
+    "betriebe": [
+      {
+        "name": "Michaela-Brigitte Arl-De Lima",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lindengasse 34, 1070 Wien",
+    "lat": 48.200106,
+    "lng": 16.35003,
+    "betriebe": [
+      {
+        "name": "Julia Fronik",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neubaugasse 16, 1070 Wien",
+    "lat": 48.199536,
+    "lng": 16.350074,
+    "betriebe": [
+      {
+        "name": "Wilfried Haas",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neubaugasse 70, 1070 Wien",
+    "lat": 48.20385,
+    "lng": 16.349544,
+    "betriebe": [
+      {
+        "name": "Christian Prochazka",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neustiftgasse 10, 1070 Wien",
+    "lat": 48.205697,
+    "lng": 16.353816,
+    "betriebe": [
+      {
+        "name": "Katharina Ehrenhuber",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Neustiftgasse 31, 1070 Wien",
+    "lat": 48.205209,
+    "lng": 16.35231,
+    "betriebe": [
+      {
+        "name": "Marlene Pletz",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schottenfeldgasse 73, 1070 Wien",
+    "lat": 48.204131,
+    "lng": 16.343023,
+    "betriebe": [
+      {
+        "name": "Alexander-Philipp Kolar",
+        "zusatz": ""
+      },
+      {
+        "name": "Barbara Zuna-Kratky",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Westbahnstraße 26, 1070 Wien",
+    "lat": 48.20216,
+    "lng": 16.344598,
+    "betriebe": [
+      {
+        "name": "A & M Goldschmiede Gesellschaft m.b.H.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Alser Straße 27, 1080 Wien",
+    "lat": 48.214908,
+    "lng": 16.349754,
+    "betriebe": [
+      {
+        "name": "Peter Ternes",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Josefstädter Straße 23, 1080 Wien",
+    "lat": 48.209375,
+    "lng": 16.350716,
+    "betriebe": [
+      {
+        "name": "Werner Berthold KG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Josefstädter Straße 46, 1080 Wien",
+    "lat": 48.210007,
+    "lng": 16.347456,
+    "betriebe": [
+      {
+        "name": "Robert Slonek",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Josefstädter Straße 6, 1080 Wien",
+    "lat": 48.209427,
+    "lng": 16.354052,
+    "betriebe": [
+      {
+        "name": "Otto Kovanda",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lederergasse 2, 1080 Wien",
+    "lat": 48.209797,
+    "lng": 16.348966,
+    "betriebe": [
+      {
+        "name": "Bernhard Friedrich Garbe",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lerchenfelder Straße 18-24, 1080 Wien",
+    "lat": 48.206448,
+    "lng": 16.351572,
+    "betriebe": [
+      {
+        "name": "Andrej Aleksandrovic Andreev",
+        "zusatz": "Wolfsschmiede"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Strozzigasse 38, 1080 Wien",
+    "lat": 48.208909,
+    "lng": 16.348917,
+    "betriebe": [
+      {
+        "name": "Mst. Friedericke Waidmann",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Liechtensteinstraße 21, 1090 Wien",
+    "lat": 48.218416,
+    "lng": 16.361288,
+    "betriebe": [
+      {
+        "name": "Barotanyi Gesellschaft m.b.H.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Nußdorfer Straße 10-12, 1090 Wien",
+    "lat": 48.223445,
+    "lng": 16.353988,
+    "betriebe": [
+      {
+        "name": "Wolfgang Ecker",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Nußdorfer Straße 13, 1090 Wien",
+    "lat": 48.224224,
+    "lng": 16.353894,
+    "betriebe": [
+      {
+        "name": "Dr. Masud Malyar",
+        "zusatz": "La Pantera"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Van-Swieten-Gasse 14, 1090 Wien",
+    "lat": 48.218859,
+    "lng": 16.356928,
+    "betriebe": [
+      {
+        "name": "Clara Steurer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Währinger Straße 58, 1090 Wien",
+    "lat": 48.222908,
+    "lng": 16.352884,
+    "betriebe": [
+      {
+        "name": "Dimitrios Loumiotis",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Quellenstraße 101, 1100 Wien",
+    "lat": 48.175079,
+    "lng": 16.379772,
+    "betriebe": [
+      {
+        "name": "Kuyucu Jewelry GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Fuchsröhrenstraße 11, 1110 Wien",
+    "lat": 48.181941,
+    "lng": 16.414003,
+    "betriebe": [
+      {
+        "name": "Christian Bauer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lindenbauergasse 52, 1110 Wien",
+    "lat": 48.171284,
+    "lng": 16.429854,
+    "betriebe": [
+      {
+        "name": "Bruckner & Nejdl OG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Migazziplatz 8-9, 1120 Wien",
+    "lat": 48.181499,
+    "lng": 16.334668,
+    "betriebe": [
+      {
+        "name": "Gabriele Domandl",
+        "zusatz": "Atelier Stark"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schallergasse 7, 1120 Wien",
+    "lat": 48.184434,
+    "lng": 16.342622,
+    "betriebe": [
+      {
+        "name": "Wolfgang Erik Karl Hufnagl",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Granichstaedtengasse 59, 1130 Wien",
+    "lat": 48.164293,
+    "lng": 16.265426,
+    "betriebe": [
+      {
+        "name": "Remigio Paloni",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hietzinger Hauptstraße 148, 1130 Wien",
+    "lat": 48.187911,
+    "lng": 16.270045,
+    "betriebe": [
+      {
+        "name": "Goldschmiede Anna Neumair e.U.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Maxingstraße 1, 1130 Wien",
+    "lat": 48.185471,
+    "lng": 16.301126,
+    "betriebe": [
+      {
+        "name": "Andrea Friedrich",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Maxingstraße 2, 1130 Wien",
+    "lat": 48.185373,
+    "lng": 16.300784,
+    "betriebe": [
+      {
+        "name": "Michael Eipeldauer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Schließmanngasse 15, 1130 Wien",
+    "lat": 48.18953,
+    "lng": 16.29102,
+    "betriebe": [
+      {
+        "name": "Boltenstern GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Woltergasse 3, 1130 Wien",
+    "lat": 48.182986,
+    "lng": 16.296839,
+    "betriebe": [
+      {
+        "name": "Boltenstern GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Dreyhausenstraße 20, 1140 Wien",
+    "lat": 48.197516,
+    "lng": 16.302748,
+    "betriebe": [
+      {
+        "name": "M.T. Goldschmied GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Dreyhausenstraße 32, 1140 Wien",
+    "lat": 48.197224,
+    "lng": 16.300789,
+    "betriebe": [
+      {
+        "name": "Michael Neidel",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Edenstraße 80, 1140 Wien",
+    "lat": 48.214749,
+    "lng": 16.244817,
+    "betriebe": [
+      {
+        "name": "Alexander Recnik",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hadikgasse 20, 1140 Wien",
+    "lat": 48.18812,
+    "lng": 16.310458,
+    "betriebe": [
+      {
+        "name": "Friedrich Mace Gesellschaft m.b.H.",
+        "zusatz": "Goldschmiede Mace"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kendlerstraße 14, 1140 Wien",
+    "lat": 48.200485,
+    "lng": 16.307597,
+    "betriebe": [
+      {
+        "name": "Alois Wamprechtsamer GmbH",
+        "zusatz": "Blattgoldschlägerei, Vergolder"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Linzer Straße 406, 1140 Wien",
+    "lat": 48.201982,
+    "lng": 16.260352,
+    "betriebe": [
+      {
+        "name": "Michael Peschta",
+        "zusatz": "Atelier Peschta"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Arnsteingasse 21, 1150 Wien",
+    "lat": 48.189738,
+    "lng": 16.331187,
+    "betriebe": [
+      {
+        "name": "Lukas Bertram Rahs",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Fünfhausgasse 3, 1150 Wien",
+    "lat": 48.189431,
+    "lng": 16.335017,
+    "betriebe": [
+      {
+        "name": "Fabrício André Do Carmo Pereira",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Goldschlagstraße 10, 1150 Wien",
+    "lat": 48.199171,
+    "lng": 16.336112,
+    "betriebe": [
+      {
+        "name": "Forum Goldschmiede GmbH",
+        "zusatz": ""
+      },
+      {
+        "name": "Naomi Valentina Gruber",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Goldschlagstraße 32, 1150 Wien",
+    "lat": 48.198184,
+    "lng": 16.332415,
+    "betriebe": [
+      {
+        "name": "Mathias Podpera, B.Sc.",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Holochergasse 24, 1150 Wien",
+    "lat": 48.19826,
+    "lng": 16.323949,
+    "betriebe": [
+      {
+        "name": "Paul Benedikt Pichler-Theurl",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hütteldorfer Straße 68, 1150 Wien",
+    "lat": 48.199157,
+    "lng": 16.320454,
+    "betriebe": [
+      {
+        "name": "Schwingenschrot Juwelen GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Loeschenkohlgasse 40, 1150 Wien",
+    "lat": 48.200412,
+    "lng": 16.322996,
+    "betriebe": [
+      {
+        "name": "Franz Reichhart",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Oelweingasse 1, 1150 Wien",
+    "lat": 48.189206,
+    "lng": 16.330139,
+    "betriebe": [
+      {
+        "name": "Goldschmiedemanufaktur Avalone e.U.",
+        "zusatz": ""
+      },
+      {
+        "name": "Zeal Ash Kessler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Ottakringer Straße 47, 1160 Wien",
+    "lat": 48.214247,
+    "lng": 16.33287,
+    "betriebe": [
+      {
+        "name": "Gerald Geiszler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Roseggergasse 45, 1160 Wien",
+    "lat": 48.212294,
+    "lng": 16.308475,
+    "betriebe": [
+      {
+        "name": "Gabriela Bibl",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Thaliastraße 89, 1160 Wien",
+    "lat": 48.211068,
+    "lng": 16.321515,
+    "betriebe": [
+      {
+        "name": "Juwelier Hannes Musil KG",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Wattgasse 53, 1160 Wien",
+    "lat": 48.218663,
+    "lng": 16.320101,
+    "betriebe": [
+      {
+        "name": "Katja Dworak",
+        "zusatz": "Schmuckwerkstatt Katja Dworak"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hernalser Hauptstraße 164, 1170 Wien",
+    "lat": 48.222999,
+    "lng": 16.31782,
+    "betriebe": [
+      {
+        "name": "Péter Gergely",
+        "zusatz": "Juwelier und Edelsteinfasser"
+      },
+      {
+        "name": "Peter Eckel KG",
+        "zusatz": "Juwelier, Gold- und Silberschmied"
+      }
+    ],
+    "typ": "beide",
+    "video": ""
+  },
+  {
+    "adresse": "Hernalser Hauptstraße 19, 1170 Wien",
+    "lat": 48.21682,
+    "lng": 16.339131,
+    "betriebe": [
+      {
+        "name": "Bela & Chris Gold- und Silberschmuck-Erzeugung GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "beide",
+    "video": ""
+  },
+  {
+    "adresse": "Leitermayergasse 5, 1170 Wien",
+    "lat": 48.221051,
+    "lng": 16.335076,
+    "betriebe": [
+      {
+        "name": "Mag. Lisa Maria Grabner",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Gersthofer Straße 14, 1180 Wien",
+    "lat": 48.233168,
+    "lng": 16.328273,
+    "betriebe": [
+      {
+        "name": "Stefan Graupe",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Lacknergasse 110, 1180 Wien",
+    "lat": 48.228314,
+    "lng": 16.334267,
+    "betriebe": [
+      {
+        "name": "Robert Hittinger",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Staudgasse 5, 1180 Wien",
+    "lat": 48.223449,
+    "lng": 16.345995,
+    "betriebe": [
+      {
+        "name": "Ingrid Koblmüller",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Staudgasse 66, 1180 Wien",
+    "lat": 48.22513,
+    "lng": 16.336693,
+    "betriebe": [
+      {
+        "name": "Atelier Muzo GmbH",
+        "zusatz": "Lilikoos"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Währinger Straße 90, 1180 Wien",
+    "lat": 48.225644,
+    "lng": 16.347341,
+    "betriebe": [
+      {
+        "name": "Monika Hiebner-Janner",
+        "zusatz": ""
+      },
+      {
+        "name": "Schwingenschrot Juwelen GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Flemminggasse 13, 1190 Wien",
+    "lat": 48.250324,
+    "lng": 16.321326,
+    "betriebe": [
+      {
+        "name": "Dipl.-Ing. Birthe Getzner",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Hackhofergasse 1, 1190 Wien",
+    "lat": 48.259983,
+    "lng": 16.365372,
+    "betriebe": [
+      {
+        "name": "Karin Trützschler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kahlenberger Straße 46, 1190 Wien",
+    "lat": 48.257838,
+    "lng": 16.359067,
+    "betriebe": [
+      {
+        "name": "Nicole Inführ",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Vorgartenstraße 62-66, 1200 Wien",
+    "lat": 48.236061,
+    "lng": 16.387243,
+    "betriebe": [
+      {
+        "name": "Katharina-Maria Koçak-Herdits",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Bambergergasse 83, 1220 Wien",
+    "lat": 48.207051,
+    "lng": 16.515761,
+    "betriebe": [
+      {
+        "name": "Stefan Franz Neuwirth",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Eßlinger Hauptstraße 81-87, 1220 Wien",
+    "lat": 48.214786,
+    "lng": 16.522731,
+    "betriebe": [
+      {
+        "name": "Helmut Schnitzler",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Kornblumenweg 5, 1220 Wien",
+    "lat": 48.231685,
+    "lng": 16.49058,
+    "betriebe": [
+      {
+        "name": "Ewald Bahrer",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Leonard-Bernstein-Straße 4-6, 1220 Wien",
+    "lat": 48.234405,
+    "lng": 16.411243,
+    "betriebe": [
+      {
+        "name": "Peter Thamerus",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Siegesplatz 23, 1220 Wien",
+    "lat": 48.217379,
+    "lng": 16.485141,
+    "betriebe": [
+      {
+        "name": "Johann Putz",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Wagramer Straße 125, 1220 Wien",
+    "lat": 48.247795,
+    "lng": 16.441191,
+    "betriebe": [
+      {
+        "name": "Piotr Kucharski",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Breitenfurter Straße 357, 1230 Wien",
+    "lat": 48.139586,
+    "lng": 16.290352,
+    "betriebe": [
+      {
+        "name": "Josef Moser",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Endresstraße 43, 1230 Wien",
+    "lat": 48.147294,
+    "lng": 16.286518,
+    "betriebe": [
+      {
+        "name": "Mag. Ingeborg Wolleitner-Schnürer",
+        "zusatz": "Schmuck-Unikate"
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Heizwerkstraße 12, 1230 Wien",
+    "lat": 48.139281,
+    "lng": 16.361111,
+    "betriebe": [
+      {
+        "name": "Brüder Nowotny CR GmbH",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  },
+  {
+    "adresse": "Maurer Hauptplatz 11, 1230 Wien",
+    "lat": 48.15063,
+    "lng": 16.268671,
+    "betriebe": [
+      {
+        "name": "Dennis Moser",
+        "zusatz": ""
+      }
+    ],
+    "typ": "gold",
+    "video": ""
+  }
+];
+
+/* ===================================================================== */
+const map = L.map('map', { scrollWheelZoom:false, zoomSnap:0.25, minZoom:11, maxZoom:18 });
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  subdomains:'abcd', maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+}).addTo(map);
+
+/* Dicht beieinander liegende Punkte werden zu Gruppen zusammengefasst, ab Zoomstufe 16 einzeln */
+const cluster = L.markerClusterGroup({
+  maxClusterRadius: 26, disableClusteringAtZoom: 16, showCoverageOnHover: false, spiderfyOnMaxZoom: false,
+  iconCreateFunction: c => { const n = c.getChildCount(); const s = n >= 10 ? 38 : 30;
+    return L.divIcon({ className:'', html:`<div class="cl${n >= 10 ? ' l' : ''}">${n}</div>`, iconSize:[s,s], iconAnchor:[s/2,s/2] }); }
+});
+cluster.on('clustermouseover', e => e.layer.bindTooltip(`${e.layer.getChildCount()} Betriebe – klicken zum Vergrößern`, { className:'tip', direction:'top', offset:[0,-18], opacity:1 }).openTooltip());
+map.addLayer(cluster);
+map.createPane('videoPane').style.zIndex = 640;   // Video-Punkte immer obenauf
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bounds = [];
+
+ORTE.forEach(o => {
+  const hasVideo = !!o.video || o.videoPlatzhalter;
+  const cls = `dot ${o.typ}${hasVideo ? ' video' : ''}`;
+  const size = hasVideo ? 26 : 14;
+  const icon = L.divIcon({ className:'', html:`<div class="${cls}"></div>`, iconSize:[size,size], iconAnchor:[size/2,size/2] });
+  const m = L.marker([o.lat, o.lng], hasVideo ? { icon, pane:'videoPane' } : { icon });
+  (hasVideo ? map : cluster).addLayer(m);
+
+  const body = o.betriebe.map(b => `<div class="n">${esc(b.name)}</div>${b.zusatz ? `<div class="z">${esc(b.zusatz)}</div>` : ''}`).join('<div class="sep"></div>');
+  const html = `${body}<div class="a">${esc(o.adresse)}</div>${hasVideo ? '<div class="v">▶ Klicken für Video</div>' : ''}`;
+  m.bindTooltip(html, { className:'tip', direction:'top', offset:[0, -size/2 - 4], opacity:1 });
+
+  m.on('click', () => { if (hasVideo) openVideo(o); else m.openTooltip(); });
+  bounds.push([o.lat, o.lng]);
+});
+
+map.fitBounds(bounds, { padding:[30,30] });
+map.on('click', () => map.scrollWheelZoom.enable());
+map.on('mouseout', () => map.scrollWheelZoom.disable());
+
+/* ---------- Video-Popup ---------- */
+const modal = document.getElementById('modal'), media = document.getElementById('mMedia');
+function embedUrl(u) {
+  let m;
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))) return { type:'iframe', src:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0` };
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return { type:'iframe', src:`https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+  return { type:'video', src:u };
+}
+function openVideo(o) {
+  document.getElementById('mTitle').textContent = o.videoTitel || o.betriebe[0].name;
+  document.getElementById('mText').textContent = o.videoText || '';
+  if (o.video) {
+    const e = embedUrl(o.video);
+    media.innerHTML = e.type === 'iframe'
+      ? `<iframe src="${esc(e.src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+      : `<video src="${esc(e.src)}" controls autoplay playsinline></video>`;
+  } else {
+    media.innerHTML = '<div class="ph">Video folgt</div>';
+  }
+  modal.classList.add('open');
+}
+function closeVideo() { modal.classList.remove('open'); media.innerHTML = ''; }
+document.getElementById('mClose').onclick = closeVideo;
+modal.addEventListener('click', e => { if (e.target === modal) closeVideo(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeVideo(); });
+</script>
+</body>
+</html>
