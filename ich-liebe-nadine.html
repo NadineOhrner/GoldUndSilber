@@ -158,6 +158,12 @@
   .hinweis { position:fixed; bottom:14px; left:0; right:0; text-align:center; z-index:2;
              font-size:13px; letter-spacing:.12em; color:rgba(140, 20, 50, .55); }
 
+  /* Spotify-Player unten links (ueber dem Hinweis), erscheint wenn die Affen im Bett sind */
+  .musik { position:fixed; left:2vw; bottom:40px; z-index:6; width:min(300px, 44vw); cursor:auto;
+           opacity:0; visibility:hidden; transition:opacity .8s, visibility .8s; }
+  .musik.sichtbar { opacity:1; visibility:visible; }
+  .musik iframe { display:block; width:100%; border:0; border-radius:12px; }
+
   @media (prefers-reduced-motion: reduce) {
     .herz, .text .w3, .kopf, .wurfarm, .kussherz, .bett.belegt svg, .bett .schild, .baby svg, .baby .pop,
     body.wild .paar, body.wild .wurfarm, body.gehen .paar, body.gehen .wurfarm, body.gehen .bein1, body.gehen .bein2 { animation:none; }
@@ -200,6 +206,8 @@
   <div class="bett" aria-hidden="true"></div>
 
   <div class="hinweis">Tippen für mehr Herzen</div>
+
+  <div class="musik"><div id="spotify"></div></div>
 
 <script>
   const HERZ = 'M50 88 C20 65 2 45 2 27 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 27 C98 45 80 65 50 88 Z';
@@ -505,10 +513,45 @@
     ton.start(t); vibrato.start(t);
     ton.stop(t + dauer + .02); vibrato.stop(t + dauer + .02);
   }
+  function quietschLautstaerke() {
+    if (lautstaerke) lautstaerke.gain.setTargetAtTime(liedLaeuft ? 0.05 : 0.12, audio.currentTime, 0.3);
+  }
+
+  // Lied „Lovefool“ (The Cardigans) ueber den Spotify-Player. Spotify wird erst beim zweiten Tippen geladen,
+  // das Lied startet, sobald die Affen im Bett sind. Ohne Spotify-Login spielt Spotify nur 30 Sekunden Vorschau.
+  // Blockiert der Browser den automatischen Start, kann man im Player selbst auf Abspielen tippen.
+  const LIED = 'spotify:track:7aQjPecQdIuNd1sz3KCDhD';
+  let spotify = null, liedGewuenscht = false, liedLaeuft = false, liedAngehalten = false;
+  function spotifyLaden() {
+    window.onSpotifyIframeApiReady = api => {
+      api.createController($('#spotify'), { uri: LIED, width: '100%', height: 80 }, controller => {
+        spotify = controller;
+        controller.addListener('playback_update', e => {
+          liedLaeuft = !!e.data && !e.data.isPaused;
+          quietschLautstaerke();
+        });
+        if (liedGewuenscht) controller.play();
+      });
+    };
+    const s = document.createElement('script');
+    s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  function liedSpielen() {
+    liedGewuenscht = true;
+    $('.musik').classList.add('sichtbar');
+    if (spotify) spotify.play();
+  }
+
   document.addEventListener('visibilitychange', () => {
-    if (!audio) return;
-    if (document.hidden) audio.suspend();
-    else if (zustand === 'bett') audio.resume();
+    if (document.hidden) {
+      if (audio) audio.suspend();
+      if (spotify && liedLaeuft) { spotify.pause(); liedAngehalten = true; }
+    } else if (zustand === 'bett') {
+      if (audio) audio.resume();
+      if (spotify && liedAngehalten) { spotify.resume(); liedAngehalten = false; }
+    }
   });
 
   let bettTimer = null;
@@ -519,6 +562,7 @@
     weg.style.opacity = '0';
     bett.classList.add('sichtbar', 'belegt');
     hinweis('Tippen für Nachwuchs');
+    liedSpielen();
     quietschTimer = setInterval(() => quietschen(quietschZaehler++ % 2 === 0), 450);
     if (ruhig) return;
     const b = bett.getBoundingClientRect();
@@ -563,7 +607,7 @@
   document.addEventListener('pointerdown', e => {
     platzen(e.clientX, e.clientY);
     if (zustand === 'ruhe') wildWerden();
-    else if (zustand === 'wild') { tonEinschalten(); zumBett(); }
+    else if (zustand === 'wild') { tonEinschalten(); spotifyLaden(); zumBett(); }
     else if (zustand === 'bett') { tonEinschalten(); babySpawnen(); }
   });
 

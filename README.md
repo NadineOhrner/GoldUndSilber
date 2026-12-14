@@ -5,7 +5,7 @@
 | karte.html | Karte aller Gold- und Silberschmiede, Hover-Infos, Video-Klick (Museum, Jarosinski & Vaugoin) | 600 px |
 | zeitstrahl-geschichte.html | Zeitstrahl Geschichte des Gold- und Silberschmiedens | 620 px |
 | zeitstrahl-jarosinski-vaugoin.html | Zeitstrahl Jarosinski & Vaugoin | 620 px |
-| ich-liebe-nadine.html | Schlagendes Herz „ICH LIEBE NADINE“ mit aufsteigenden Herzen und zwei küssenden Affen. 1. Tippen: die Affen werfen wild mit Herzen. 2. Tippen: sie gehen Hand in Hand ins Bett („Bitte nicht stören“, das Bett quietscht; der Ton wird im Browser erzeugt). Jedes weitere Tippen: ein Affenbaby mit Windel läuft herum | 600 px |
+| ich-liebe-nadine.html | Schlagendes Herz „ICH LIEBE NADINE“ mit aufsteigenden Herzen und zwei küssenden Affen. 1. Tippen: die Affen werfen wild mit Herzen. 2. Tippen: sie gehen Hand in Hand ins Bett („Bitte nicht stören“, das Bett quietscht; der Ton wird im Browser erzeugt). Im Bett startet „Lovefool“ von The Cardigans im Spotify-Player unten links (ohne Spotify-Login nur 30 Sekunden Vorschau). Jedes weitere Tippen: ein Affenbaby mit Windel läuft herum | 600 px |
 | index.html | Übersicht mit allen Einbettungs-URLs zum Kopieren | – |
 
 ## Online stellen (GitHub Pages)
@@ -42,4 +42,4 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
 
 ## Datenschutz
 
-Geladen werden: Kartenkacheln von basemap.at (Server der Stadt Wien), Leaflet von cdnjs, Videos von YouTube (youtube-nocookie) bzw. Vimeo.
+Geladen werden: Kartenkacheln von basemap.at (Server der Stadt Wien), Leaflet von cdnjs, Videos von YouTube (youtube-nocookie) bzw. Vimeo. Auf „Ich liebe Nadine“ wird der Spotify-Player erst nach dem zweiten Tippen geladen.
