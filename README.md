@@ -38,10 +38,10 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
 ## Quellen
 
 - Betriebe: WKO Firmen A–Z, Stand Dezember 2026. Geokodierung: OpenStreetMap/Nominatim.
-- Grundkarte: basemap.at (Graustufen), CC BY 4.0.
+- Grundkarte: OpenFreeMap (Stil „Positron“, vereinfacht), © OpenMapTiles, Daten © OpenStreetMap-Mitwirkende (ODbL). Falls OpenFreeMap nicht erreichbar ist: basemap.at (Graustufen), CC BY 4.0.
 - Geschichte: Wien Geschichte Wiki, Stichwort „Goldschmiede“.
 - Jarosinski & Vaugoin: siehe Quellenangaben in den Popups. Einträge mit „Hinweis zur Prüfung“ bitte klären.
 
 ## Datenschutz
 
-Geladen werden: Kartenkacheln von basemap.at (Server der Stadt Wien), Leaflet von cdnjs, Videos von YouTube (youtube-nocookie) bzw. Vimeo. Auf „Ich liebe Nadine“ wird der Spotify-Player erst nach dem zweiten Tippen geladen.
+Geladen werden: Kartendaten von OpenFreeMap (bei Ausfall Kartenkacheln von basemap.at, Server der Stadt Wien), Leaflet und MapLibre von cdnjs, die MapLibre-Erweiterung für Leaflet von jsDelivr, Videos von YouTube (youtube-nocookie) bzw. Vimeo. Auf „Ich liebe Nadine“ wird der Spotify-Player erst nach dem zweiten Tippen geladen.

@@ -7,12 +7,16 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<!-- MapLibre zeichnet die schlichte Grundkarte (OpenFreeMap), die Erweiterung bindet sie in Leaflet ein -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.css" integrity="sha512-KIMsMWIdnoG9OwZa+oaIafmbDonqck1UCmq+/zcUi2aaZ97N9QE6TqpTM+n36EO40HGh64hU/375zxtjx7WTyQ==" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.js" integrity="sha512-zucQQL96CjQYBCHpw5Yn/PH5rf1vWD7W8+oZibYGmUDPbbsDnBRTsSXM3yueylbOBfaUEaq7ktLmqPbnSCd6Nw==" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
 <style>
   :root { --ink:#111; --paper:#fafafa; --gold:#c9a227; --gold-hi:#f6e3a1; --gold-lo:#7d5e0e; --silver:#b9bcc2; --silver-hi:#ffffff; --silver-lo:#6b6f76; }
   html, body { margin:0; height:100%; background:var(--paper); font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
   #map { position:absolute; inset:0; background:#eee; }
   /* Schwarz-Weiß-Karte */
-  .leaflet-tile-pane { filter: grayscale(1) contrast(1.15); }
+  .leaflet-tile-pane { filter: grayscale(1); }
 
   .dot { width:14px; height:14px; border-radius:50%; border:1.5px solid #fff; box-sizing:border-box;
          box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.35); transition:transform .15s ease; cursor:pointer; }
@@ -2089,11 +2093,35 @@ const ORTE = [
 
 /* ===================================================================== */
 const map = L.map('map', { scrollWheelZoom:false, zoomSnap:0.25, minZoom:11, maxZoom:18 });
-/* Grundkarte: basemap.at in Graustufen (amtliche Karte Österreichs, frei nutzbar mit Quellenangabe, kein Schlüssel nötig) */
-L.tileLayer('https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', {
-  maxZoom:19,
-  attribution:'Grundkarte: <a href="https://basemap.at">basemap.at</a> (CC BY 4.0)'
-}).addTo(map);
+/* Grundkarte: OpenFreeMap „Positron“ – hell und schlicht (frei nutzbar mit Quellenangabe, kein Schlüssel nötig).
+   Straßennamen, Brunnen- und Teichnamen, Gebäude, Fußwege und Symbole werden ausgeblendet; Orts- und Bezirksnamen bleiben, auf Deutsch.
+   Falls OpenFreeMap nicht erreichbar ist, erscheint stattdessen die graue Karte von basemap.at. */
+const KARTENSTIL = 'https://tiles.openfreemap.org/styles/positron';
+const AUSBLENDEN = /^(highway-name|highway-shield|road_shield|airport|aeroway|building|highway_path|railway_transit|railway_service|water_name_point_label)/;
+function ersatzKarte() {
+  L.tileLayer('https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', {
+    maxZoom:19,
+    attribution:'Grundkarte: <a href="https://basemap.at">basemap.at</a> (CC BY 4.0)'
+  }).addTo(map);
+}
+fetch(KARTENSTIL)
+  .then(r => { if (!r.ok) throw new Error('Kartenstil ' + r.status); return r.json(); })
+  .then(stil => {
+    stil.layers = stil.layers.filter(l => !AUSBLENDEN.test(l.id));
+    stil.layers.forEach(l => {
+      if (l.layout && l.layout['text-field']) l.layout['text-field'] = ['coalesce', ['get', 'name:de'], ['get', 'name']];
+      if (/^label_/.test(l.id)) {            // Orts- und Bezirksnamen wie bei Datawrapper: grau, Großbuchstaben
+        l.layout['text-transform'] = 'uppercase';
+        l.layout['text-font'] = ['Noto Sans Regular'];
+        l.paint = Object.assign({}, l.paint, { 'text-color': l.id === 'label_other' ? '#8a8a8a' : '#6f6f6f' });
+      }
+    });
+    L.maplibreGL({
+      style: stil,
+      attributionControl: { customAttribution: 'Grundkarte: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, Daten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' }
+    }).addTo(map);
+  })
+  .catch(ersatzKarte);
 
 /* Dicht beieinander liegende Punkte werden zu Gruppen zusammengefasst, ab Zoomstufe 16 einzeln */
 const cluster = L.markerClusterGroup({
