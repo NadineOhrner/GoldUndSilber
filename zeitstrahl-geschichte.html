@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geschichte der Wiener Gold- und Silberschmiede</title>
 <style>
-  :root { --ink:#111; --paper:#fafafa; --mute:#777; --line:#111; --gold:#c9a227; --card:260px; }
+  /* --hintergrund: leicht durchsichtig, damit das Pageflow-Bild dahinter durchscheint (letzte Zahl = Deckkraft 0–1) */
+  :root { --ink:#111; --paper:#fafafa; --hintergrund:rgba(250, 250, 250, .78); --mute:#777; --line:#111; --gold:#c9a227; --card:260px; }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:Georgia, "Times New Roman", serif; }
+  html, body { margin:0; height:100%; color:var(--ink); font-family:Georgia, "Times New Roman", serif; }
+  html { background:transparent; }
+  body { background:var(--hintergrund); }
   body { display:flex; flex-direction:column; overflow:hidden; }
 
   header { padding:18px 22px 6px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
@@ -32,9 +35,12 @@
   .year small { font-size:.45em; color:var(--mute); letter-spacing:.06em; margin-right:4px; vertical-align:middle; }
   .ttl { font-size:16px; line-height:1.25; }
   .txt { font-size:13.5px; line-height:1.45; color:#333; margin-top:8px; }
-  .img { width:100%; height:min(150px, 24vh); margin-bottom:12px; background:#e6e6e6; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  .img { width:100%; height:min(150px, 24vh); margin-bottom:12px; background:#e6e6e6; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+         transform-origin:50% 100%; transition:transform .3s ease, box-shadow .3s ease; }
   .img img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); transition:filter .3s; }
   .item:hover .img img { filter:grayscale(0); }
+  /* Mit der Maus über einen Eintrag: Bild wird minimal größer */
+  @media (hover:hover) { .item:hover .img { transform:scale(1.05); box-shadow:0 6px 18px rgba(0, 0, 0, .18); } }
 
   .more { display:inline-flex; align-items:center; gap:6px; margin-top:10px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); border-bottom:1px solid var(--gold); padding-bottom:2px; align-self:flex-start; background:none; border-top:0; border-left:0; border-right:0; font-family:inherit; cursor:pointer; }
   .more:hover { color:var(--gold); }
@@ -62,6 +68,10 @@
   .box .media iframe, .box .media video { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .box .media img { width:100%; height:100%; object-fit:cover; display:block; }
   .box .media .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+  /* Bild im Popup: größer und in Farbe, ganz sichtbar (nicht beschnitten) */
+  .box .media.foto { aspect-ratio:auto; height:min(50vh, 380px); background:#e6e6e6; }
+  .box .media.foto img { object-fit:contain; }
+  .box .media.foto .ph { color:#999; font-size:11px; }
   .box .body { padding:16px 20px 20px; font-size:15px; line-height:1.6; }
   .box .body p { margin:0 0 .8em; }
   .box .q { font-size:12px; color:var(--mute); border-top:1px solid #ddd; padding-top:10px; margin-top:6px; }
@@ -101,131 +111,130 @@
    bild:   Bild-URL (optional; leer = grauer Platzhalter, null = kein Bild)
    popup:  optional. Wenn vorhanden, ist der Eintrag anklickbar.
            { text: "längerer Text", video: "YouTube/Vimeo/.mp4-Link", bild: "URL" }
+           Im Popup erscheint das Bild des Eintrags größer und in Farbe;
+           popup.bild ersetzt es, ein Video hat Vorrang.
    quelle: wird im Popup klein angezeigt
    ===================================================================== */
 const EINTRAEGE = [
   {
     "jahr": "um 1170",
-    "titel": "Erste Erwähnung",
-    "text": "Meister Bruno „aurifex“ ist der älteste namentlich bekannte Goldschmied Wiens.",
+    "titel": "Erste Erwähnung eines Wiener Goldschmieds",
+    "text": "Meister Bruno „aurifex“ gilt als der älteste namentlich bekannte Goldschmied Wiens. Seine Erwähnung zeigt, dass das spezialisierte Handwerk bereits im Mittelalter in Wien vertreten war.",
     "bild": "",
     "popup": {
-      "text": "Meister Bruno, um 1170 nachweisbar, gilt als älteste urkundliche Erwähnung eines Kunsthandwerkers in Wien.\n\nIm 13. Jahrhundert werden weitere Goldschmiede namentlich genannt, etwa Sintram (1226) und Wernhardt (1264). Sie arbeiteten in Wien und Klosterneuburg.\n\n[Platzhalter – Text redaktionell ergänzen]",
-      "videoPlatzhalter": true
+      "text": "Der Begriff „aurifex“ stammt aus dem Lateinischen und bedeutet Goldschmied. Im Mittelalter fertigten diese Handwerker neben Schmuckstücken auch wertvolle Gegenstände für Kirchen und Klöster an, darunter Kelche, Kreuze und Reliquiare.\n\nDie Arbeit erforderte großes handwerkliches Geschick. Goldschmiede gehörten zu den spezialisierten Handwerkern einer Stadt und arbeiteten häufig für wohlhabende Auftraggeber."
     },
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
   },
   {
     "jahr": "1303",
     "titel": "Eine Gasse für die Goldschmiede",
-    "text": "Das „Streslein unter den Goltsmiden“ wird erwähnt – die heutige Goldschmiedgasse.",
-    "bild": null,
+    "text": "Das „Streslein unter den Goltsmiden“ wird erstmals erwähnt. Die Bezeichnung verweist auf die heutige Wiener Goldschmiedgasse und die frühe Ansiedlung des Handwerks in der Stadt.",
+    "bild": "",
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
   },
   {
     "jahr": "1366",
     "titel": "Die erste Handwerksordnung",
-    "text": "Die Herzöge Albrecht III. und Leopold III. verleihen den Wiener Goldschmieden ihre älteste Handwerksordnung.",
+    "text": "Die Herzöge Albrecht III. und Leopold III. erlassen die erste Handwerksordnung für die Wiener Goldschmiede. Sie schafft verbindliche Regeln für die Ausübung des Handwerks.",
     "bild": "",
     "popup": {
-      "text": "Am 13. Oktober 1366 erteilen Albrecht III. und Leopold III. die älteste überlieferte Handwerksordnung der Wiener Goldschmiede.\n\nMit dieser Ordnung beginnt auch die Prüfung des Feingehalts – ein früher Schutz für Käuferinnen und Käufer.\n\n[Platzhalter – Text redaktionell ergänzen]"
+      "text": "Wer als Goldschmied arbeiten wollte, musste das Wiener Bürgerrecht besitzen und die Zustimmung des Münzmeisters einholen. Außerdem musste er seine handwerklichen Fähigkeiten und seinen guten Ruf nachweisen.\n\nZwei ausgewählte Meister kontrollierten die Arbeiten. Sie prüften, ob Gold und Silber den vorgeschriebenen Feingehalt hatten und ob die Stücke korrekt gefertigt waren. Fälschungen und irreführende Vergoldungen waren ausdrücklich verboten."
     },
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at); P. Kovacs, „Der Wert der Punze auf Kunstgegenständen“"
   },
   {
     "jahr": "1367",
-    "titel": "Zeche und Siegel",
-    "text": "Die Goldschmiede erhalten eine Zechordnung und ein Siegel mit dem hl. Eligius – das älteste Wiener Handwerkersiegel.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
-  },
-  {
-    "jahr": "1369",
-    "titel": "Die Probepunze",
-    "text": "Die Probepunze wird eingeführt.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
-  },
-  {
-    "jahr": "1396",
-    "titel": "Ein Goldschmied im Rat",
-    "text": "Handwerker dürfen in den Inneren Rat. Unter den ersten ist der Goldschmied Oswald Pauch.",
-    "bild": null,
+    "titel": "Zeche und Handwerkersiegel",
+    "text": "Die Goldschmiede erhalten eine eigene Zechordnung und ein Siegel mit dem heiligen Eligius, ihrem Schutzpatron. Es gilt als das älteste bekannte Wiener Handwerkersiegel.",
+    "bild": "",
+    "popup": {
+      "text": "Die Zeche war eine berufliche Gemeinschaft, die auch soziale und religiöse Aufgaben übernahm. Gewählte Zechmeister organisierten das Zusammenleben, verwalteten die Finanzen und schlichteten Streitigkeiten unter den Mitgliedern."
+    },
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
   },
   {
     "jahr": "1524",
-    "titel": "Beschau- und Meisterzeichen",
-    "text": "Erstmals werden Beschau- und Meisterzeichen verwendet.",
+    "titel": "Die Wiener Silberpunzierung",
+    "text": "Die Wiener Silberpunzierung ist ab 1524 historisch dokumentiert. Beschauzeichen und Meistermarken kennzeichnen Silberarbeiten und geben Hinweise auf Herkunft, Feingehalt und den verantwortlichen Handwerker.",
     "bild": "",
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
   },
   {
-    "jahr": "1527",
-    "titel": "Lehrzeit wird festgelegt",
-    "text": "Die Lehrzeit wird erstmals mit fünf Jahren schriftlich fixiert.",
-    "bild": null,
-    "popup": {
-      "text": "Am 5. Dezember 1527 erlässt Erzherzog Ferdinand eine Ergänzungsordnung. Darin wird die Lehrzeit der Goldschmiede auf fünf Jahre festgelegt.\n\nIm 18. Jahrhundert wird sie auf sechs Jahre verlängert.\n\n[Platzhalter – Text redaktionell ergänzen]",
-      "videoPlatzhalter": true
-    },
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
-  },
-  {
-    "jahr": "1666",
-    "titel": "18-karätiges Gold",
-    "text": "Eine neue Handwerksordnung lässt 18-karätiges Gold zu.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
-  },
-  {
-    "jahr": "1708",
-    "titel": "Sechs Jahre Lehrzeit",
-    "text": "Neue Ordnungen (1708 und 1722) verlängern die Lehrzeit auf sechs Jahre.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
-  },
-  {
-    "jahr": "1750",
-    "titel": "Silber für Maria Theresia",
-    "text": "Anton Domanek fertigt eine Frühstücks- und Toilette-Garnitur für Maria Theresia.",
+    "jahr": "um 1750",
+    "titel": "Die barocke Blütezeit",
+    "text": "Gold und Silber werden zu Ausdruck höfischer Macht und Pracht. Für Maria Theresia fertigt der Wiener Goldschmied Anton Matthias Domanöck eine kunstvolle goldene Frühstücks- und Toilettgarnitur.",
     "bild": "",
     "popup": {
-      "text": "[Platzhalter – Text zur Garnitur von Anton Domanek ergänzen]"
+      "text": "Das sogenannte „Goldene Nachtzeug“ umfasst mehr als 70 Einzelteile aus Gold, Ebenholz und Porzellan. Es besteht aus einem Frühstücksservice und einer Toilettgarnitur. Das Ensemble zählt zu den bedeutendsten erhaltenen Werken der Wiener Goldschmiedekunst des 18. Jahrhunderts."
     },
     "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
   },
   {
-    "jahr": "1819",
-    "titel": "Gold und Silber bleiben vereint",
-    "text": "Die Hofkammer entscheidet: Silberarbeiter bilden keinen eigenen Berufszweig, die Innung bleibt geeint.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
+    "jahr": "1829–1839",
+    "titel": "Maschinen und neue Silberwaren",
+    "text": "Der Wiener Unternehmer Stephan Mayerhofer entwickelt Maschinen zur Herstellung von Silber- und Metallwaren. Seine Erzeugnisse werden auf den Wiener Gewerbeprodukten-Ausstellungen mit Silber- und Goldmedaillen ausgezeichnet.",
+    "bild": ""
   },
   {
-    "jahr": "um 1830",
-    "titel": "342 Meister",
-    "text": "Zwischen etwa 1830 und 1850 sind 342 bürgerliche Goldschmiede mit eigener Punze überliefert.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
+    "jahr": "ab 1830",
+    "titel": "Aufschwung des Wiener Goldschmiedehandwerks",
+    "text": "Nach einer schwierigen Phase erlebt das Wiener Goldschmiedehandwerk einen Aufschwung. Die Produktivität steigt und Wiener Erzeugnisse gewinnen auch über die Grenzen Österreichs hinaus an Bedeutung.",
+    "bild": ""
   },
   {
-    "jahr": "1873",
-    "titel": "Weltausstellung",
-    "text": "Wiener Gold- und Silberarbeiten werden auf der Weltausstellung gezeigt.",
+    "jahr": "1867",
+    "titel": "Kunst und Handwerk rücken näher zusammen",
+    "text": "Die Kunstgewerbeschule in Wien wird gegründet. Sie fördert die Verbindung von künstlerischer Gestaltung und handwerklicher Fertigung und beeinflusst die Entwicklung des österreichischen Kunsthandwerks.",
     "bild": "",
     "popup": {
-      "text": "[Platzhalter – Text zur Weltausstellung 1873 ergänzen]",
-      "videoPlatzhalter": true
-    },
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
+      "text": "Die Schule war dem Österreichischen Museum für Kunst und Industrie, dem heutigen MAK, angegliedert. Dort konnten Studierende historische und kunstgewerbliche Objekte als Vorbilder für ihre eigene Arbeit studieren. 1868 nahm die Schule ihren Unterricht auf."
+    }
   },
   {
-    "jahr": "1883",
-    "titel": "Neues Statut",
-    "text": "Ein Gesetz gibt den Juwelieren, Gold- und Silberschmieden ein neues Statut.",
-    "bild": null,
-    "quelle": "Wien Geschichte Wiki, Stichwort „Goldschmiede“ (geschichtewiki.wien.gv.at)"
+    "jahr": "1885",
+    "titel": "Maschinenfertigung bei Klinkosch",
+    "text": "Die Söhne des Wiener Silberschmieds Josef Carl Klinkosch übernehmen 1885 den Familienbetrieb und führen die maschinelle Besteckerzeugung ein. Damit wird die industrielle Fertigung von Silberwaren weiter ausgebaut.",
+    "bild": "",
+    "popup": {
+      "text": "Durch den Einsatz von Maschinen konnte Klinkosch Besteck in größeren Stückzahlen herstellen. Die Firma trug damit dazu bei, Importe aus Deutschland, Belgien und Frankreich zu verringern. Die traditionelle Silberverarbeitung entwickelte sich zunehmend in Richtung industrieller Produktion."
+    }
+  },
+  {
+    "jahr": "um 1900",
+    "titel": "Jugendstil und Wiener Werkstätte",
+    "text": "Der Jugendstil bringt neue Formen in die Schmuckgestaltung. 1903 gründen Josef Hoffmann, Koloman Moser und Fritz Waerndorfer die Wiener Werkstätte, die mit ihren Schmuck- und Silberarbeiten Kunst und Handwerk verbindet. Gold- und Silberschmiedearbeiten werden zunehmend auch als eigenständige Kunstobjekte verstanden.",
+    "bild": ""
+  },
+  {
+    "jahr": "ab den 1920ern",
+    "titel": "Art déco und neue Formen",
+    "text": "Geometrische Formen, klare Linien und elegante Kontraste prägen den Art-déco-Stil. Auch die Gold- und Silberschmiedekunst greift diese moderne Formensprache auf und verbindet handwerkliche Präzision mit dekorativer Gestaltung.",
+    "bild": ""
+  },
+  {
+    "jahr": "1932",
+    "titel": "Das Ende der Wiener Werkstätte",
+    "text": "Nach fast drei Jahrzehnten wird die Wiener Werkstätte aufgrund anhaltender wirtschaftlicher Schwierigkeiten aufgelöst. Die Geschäftsauflösung wird 1932 beschlossen, die endgültige Löschung im Handelsregister erfolgt 1939.",
+    "bild": "",
+    "popup": {
+      "text": "Die Weltwirtschaftskrise verschärft die finanzielle Situation des Unternehmens. Die wohlhabende Kundschaft wird kleiner und die Wiener Werkstätte kann ihre wirtschaftliche Basis nicht mehr sichern. Ihre Entwürfe und Objekte werden bis heute unter anderem im MAK bewahrt und ausgestellt."
+    }
+  },
+  {
+    "jahr": "2018",
+    "titel": "Das Goldschlägerhandwerk wird Kulturerbe",
+    "text": "Die traditionelle Herstellung von Blattgold wird in das österreichische Verzeichnis des immateriellen Kulturerbes aufgenommen. Das selten gewordene Handwerk bewahrt eine jahrhundertealte Verarbeitungstechnik.",
+    "bild": "",
+    "popup": {
+      "text": "Beim Goldschlagen wird Edelmetall durch wiederholtes Hämmern zu hauchdünnen Blättern verarbeitet. Das Wissen über die Technik wird innerhalb der Betriebe von Generation zu Generation weitergegeben. In Österreich gibt es laut Österreichischer UNESCO-Kommission nur noch zwei Blattgoldschlägereien."
+    }
+  },
+  {
+    "jahr": "2026",
+    "titel": "Das Goldschmiedehandwerk wird Kulturerbe",
+    "text": "Das Goldschmiedehandwerk in Österreich wird am 16. April 2026 in das Nationale Verzeichnis des immateriellen Kulturerbes aufgenommen. Gewürdigt werden traditionelle Techniken, handwerkliches Können und die Weitergabe des Wissens an kommende Generationen.",
+    "bild": ""
   }
 ];
 
@@ -237,7 +246,7 @@ const dots = document.getElementById('dots');
 EINTRAEGE.forEach((e, i) => {
   const hasImg = e.bild !== null && e.bild !== undefined;
   const imgHtml = hasImg ? `<div class="img">${e.bild ? `<img src="${esc(e.bild)}" alt="${esc(e.titel)}" loading="lazy">` : 'Bild'}</div>` : '';
-  const jahr = esc(e.jahr).replace(/^(um|ab|seit|ca\.)\s+/i, '<small>$1</small>');
+  const jahr = esc(e.jahr).replace(/^(um|ab den|ab|seit|ca\.)\s+/i, '<small>$1</small>');
   const el = document.createElement('div');
   el.className = 'item' + (e.popup ? ' click' : '');
   el.dataset.i = i;
@@ -288,9 +297,13 @@ function openPopup(e) {
   const p = e.popup;
   document.getElementById('mYear').textContent = e.jahr;
   document.getElementById('mTitle').textContent = e.titel;
+  // Video hat Vorrang. Sonst das Bild des Eintrags (oder ein eigenes Popup-Bild) größer und in Farbe.
+  const bild = p.bild || e.bild;
+  media.classList.toggle('foto', !p.video && !p.videoPlatzhalter);
   if (p.video) { media.style.display = ''; media.innerHTML = embed(p.video); }
-  else if (p.bild) { media.style.display = ''; media.innerHTML = `<img src="${esc(p.bild)}" alt="">`; }
   else if (p.videoPlatzhalter) { media.style.display = ''; media.innerHTML = '<div class="ph">Video folgt</div>'; }
+  else if (bild) { media.style.display = ''; media.innerHTML = `<img src="${esc(bild)}" alt="${esc(e.titel)}">`; }
+  else if (e.bild === '') { media.style.display = ''; media.innerHTML = '<div class="ph">Bild</div>'; }
   else { media.style.display = 'none'; media.innerHTML = ''; }
   document.getElementById('mText').innerHTML = (p.text || '').split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join('');
   document.getElementById('mSrc').textContent = e.quelle ? 'Quelle: ' + e.quelle : '';

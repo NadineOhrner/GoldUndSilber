@@ -29,6 +29,8 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
   Video: bei `video` einen YouTube-, Vimeo- oder `.mp4`-Link eintragen.
 - **Zeitstrahlen:** pro Eintrag `jahr`, `titel`, `text`, `bild` (Bild-URL; `""` = grauer Platzhalter, `null` = kein Bild).
   `popup` macht den Eintrag anklickbar: `text`, `video`, `bild`. `quelle` steht klein im Popup.
+  Zeitstrahl Geschichte: Im Popup erscheint das Bild des Eintrags größer (`popup.bild` ersetzt es, ein Video hat
+  Vorrang). Der Hintergrund ist leicht durchsichtig (`--hintergrund` oben im CSS, letzte Zahl = Deckkraft).
 - Bilder können mit ins Repo hochgeladen werden (z. B. Ordner `bilder/`), dann als `bilder/name.jpg` eintragen.
 
 Änderungen sind nach dem Speichern in ca. 1 Minute online, Pageflow zeigt sie automatisch.
