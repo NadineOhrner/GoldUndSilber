@@ -29,9 +29,11 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
   Video: bei `video` einen YouTube-, Vimeo- oder `.mp4`-Link eintragen.
 - **Zeitstrahlen:** pro Eintrag `jahr`, `titel`, `text`, `bild` (Bild-URL; `""` = grauer Platzhalter, `null` = kein Bild).
   `popup` macht den Eintrag anklickbar: `text`, `video`, `bild`. `quelle` steht klein im Popup.
-  Zeitstrahl Geschichte: Im Popup erscheint das Bild des Eintrags größer (`popup.bild` ersetzt es, ein Video hat
-  Vorrang). Der Hintergrund ist leicht durchsichtig (`--hintergrund` oben im CSS, letzte Zahl = Deckkraft).
+  Beide Zeitstrahlen haben einen leicht durchsichtigen Hintergrund (`--hintergrund` oben im CSS, letzte Zahl = Deckkraft).
+  Zeitstrahl Geschichte: Im Popup erscheint das Bild des Eintrags größer (`popup.bild` ersetzt es, ein Video hat Vorrang).
+  Zeitstrahl Jarosinski & Vaugoin: Das Popup zeigt nur ein Video (`popup.video`); bis es da ist, `videoPlatzhalter: true`.
 - Bilder können mit ins Repo hochgeladen werden (z. B. Ordner `bilder/`), dann als `bilder/name.jpg` eintragen.
+- Videos liegen im Ordner `videos/` als MP4 (H.264), z. B. `videos/name.mp4`. Dateien über 100 MB nimmt GitHub nicht an.
 
 Änderungen sind nach dem Speichern in ca. 1 Minute online, Pageflow zeigt sie automatisch.
 
@@ -40,7 +42,6 @@ Datei auf GitHub öffnen → Stift-Symbol (Bearbeiten). Oben im Skript steht der
 - Betriebe: WKO Firmen A–Z, Stand Dezember 2026. Geokodierung: OpenStreetMap/Nominatim.
 - Grundkarte: OpenFreeMap (Stil „Positron“, vereinfacht), © OpenMapTiles, Daten © OpenStreetMap-Mitwirkende (ODbL). Falls OpenFreeMap nicht erreichbar ist: basemap.at (Graustufen), CC BY 4.0.
 - Geschichte: Wien Geschichte Wiki, Stichwort „Goldschmiede“.
-- Jarosinski & Vaugoin: siehe Quellenangaben in den Popups. Einträge mit „Hinweis zur Prüfung“ bitte klären.
 
 ## Datenschutz
 

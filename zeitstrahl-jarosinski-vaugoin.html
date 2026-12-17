@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarosinski &amp; Vaugoin – Die Silberschmiede</title>
 <style>
-  :root { --ink:#111; --paper:#fafafa; --mute:#777; --line:#111; --gold:#c9a227; --card:260px; }
+  /* --hintergrund: leicht durchsichtig, damit das Pageflow-Bild dahinter durchscheint (letzte Zahl = Deckkraft 0–1) */
+  :root { --ink:#111; --paper:#fafafa; --hintergrund:rgba(250, 250, 250, .78); --mute:#777; --line:#111; --gold:#c9a227; --card:260px; }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:Georgia, "Times New Roman", serif; }
+  html, body { margin:0; height:100%; color:var(--ink); font-family:Georgia, "Times New Roman", serif; }
+  html { background:transparent; }
+  body { background:var(--hintergrund); }
   body { display:flex; flex-direction:column; overflow:hidden; }
 
   header { padding:18px 22px 6px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
@@ -16,8 +19,9 @@
 
   .stage { position:relative; flex:1; min-height:0; display:flex; align-items:center; }
   .viewport { overflow:hidden; width:100%; height:100%; padding:0 64px; }
-  .track { position:relative; display:flex; gap:28px; height:100%; align-items:center; transition:transform .55s cubic-bezier(.22,.7,.2,1); will-change:transform; }
-  /* Linie */
+  .track { position:relative; display:flex; gap:28px; height:100%; align-items:center; transition:transform .55s cubic-bezier(.22,.7,.2,1); will-change:transform;
+           width:max-content; min-width:100%; }
+  /* Linie (die Leiste ist so breit wie alle Einträge zusammen, damit der Strich bis zum letzten reicht) */
   .track::before { content:""; position:absolute; left:-2000px; right:-2000px; top:50%; border-top:1px solid var(--line); }
 
   .item { position:relative; flex:0 0 var(--card); height:100%; display:flex; flex-direction:column; }
@@ -32,9 +36,12 @@
   .year small { font-size:.45em; color:var(--mute); letter-spacing:.06em; margin-right:4px; vertical-align:middle; }
   .ttl { font-size:16px; line-height:1.25; }
   .txt { font-size:13.5px; line-height:1.45; color:#333; margin-top:8px; }
-  .img { width:100%; height:min(150px, 24vh); margin-bottom:12px; background:#e6e6e6; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  .img { width:100%; height:min(150px, 24vh); margin-bottom:12px; background:#e6e6e6; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+         transform-origin:50% 100%; transition:transform .3s ease, box-shadow .3s ease; }
   .img img { width:100%; height:100%; object-fit:cover; filter:grayscale(1); transition:filter .3s; }
   .item:hover .img img { filter:grayscale(0); }
+  /* Mit der Maus über einen Eintrag: Bild wird minimal größer */
+  @media (hover:hover) { .item:hover .img { transform:scale(1.05); box-shadow:0 6px 18px rgba(0, 0, 0, .18); } }
 
   .more { display:inline-flex; align-items:center; gap:6px; margin-top:10px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); border-bottom:1px solid var(--gold); padding-bottom:2px; align-self:flex-start; background:none; border-top:0; border-left:0; border-right:0; font-family:inherit; cursor:pointer; }
   .more:hover { color:var(--gold); }
@@ -62,6 +69,10 @@
   .box .media iframe, .box .media video { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .box .media img { width:100%; height:100%; object-fit:cover; display:block; }
   .box .media .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+  /* Bild im Popup: größer und in Farbe, ganz sichtbar (nicht beschnitten) */
+  .box .media.foto { aspect-ratio:auto; height:min(50vh, 380px); background:#e6e6e6; }
+  .box .media.foto img { object-fit:contain; }
+  .box .media.foto .ph { color:#999; font-size:11px; }
   .box .body { padding:16px 20px 20px; font-size:15px; line-height:1.6; }
   .box .body p { margin:0 0 .8em; }
   .box .q { font-size:12px; color:var(--mute); border-top:1px solid #ddd; padding-top:10px; margin-top:6px; }
@@ -88,7 +99,7 @@
   <div class="box">
     <div class="head"><div><div class="y" id="mYear"></div><h2 id="mTitle"></h2></div><button class="close" id="mClose" aria-label="Schließen">×</button></div>
     <div class="media" id="mMedia"></div>
-    <div class="body"><div id="mText"></div><div class="q" id="mSrc"></div></div>
+    <div class="body" id="mBody"><div id="mText"></div><div class="q" id="mSrc"></div></div>
   </div>
 </div>
 
@@ -101,68 +112,88 @@
    bild:   Bild-URL (optional; leer = grauer Platzhalter, null = kein Bild)
    popup:  optional. Wenn vorhanden, ist der Eintrag anklickbar.
            { text: "längerer Text", video: "YouTube/Vimeo/.mp4-Link", bild: "URL" }
+           In diesem Zeitstrahl zeigt das Popup ein Video (video: Link oder Datei, z. B. "videos/name.mp4");
+           solange keins da ist: videoPlatzhalter: true („Video folgt“).
    quelle: wird im Popup klein angezeigt
    ===================================================================== */
 const EINTRAEGE = [
   {
-    "jahr": "1773",
-    "titel": "Von Frankreich nach Wien",
-    "text": "Die Familie Vaugoin kommt aus Frankreich nach Wien – mit dem Wissen von Generationen von Silberschmieden.",
-    "bild": "",
-    "popup": {
-      "text": "Laut der Familie Vaugoin reicht ihre Geschichte vor die Firmengründung zurück: 1773 kam die Familie aus Frankreich nach Wien.\n\n[Platzhalter – Text redaktionell ergänzen]",
-      "videoPlatzhalter": true
-    },
-    "quelle": "Interview mit Jarosinski & Vaugoin, Cabana Magazine („Atlas of Craftsmanship“)"
-  },
-  {
     "jahr": "1847",
-    "titel": "Gründung",
-    "text": "Carl Vaugoin gründet die Silberschmiede.",
+    "titel": "Die Gründung der Silberschmiede",
+    "text": "Der französische Silberschmied Carl Vaugoin gründet in Wien eine eigene Werkstatt. Er spezialisiert sich auf schweres, handgeschlagenes Tafelbesteck und legt damit den Grundstein für das Familienunternehmen.",
     "bild": "",
     "popup": {
-      "text": "Die meisten Quellen nennen 1847 als Gründungsjahr, darunter die Firma selbst.\n\nHinweis zur Prüfung: Eine Seite von Homo Faber (2022) nennt stattdessen 1873.\n\n[Platzhalter – Text redaktionell ergänzen]"
-    },
-    "quelle": "Homo Faber; Vienna Design Week; Meisterstrasse"
+      "videoPlatzhalter": true
+    }
   },
   {
-    "jahr": "1903 / 1910",
-    "titel": "Jarosinski & Vaugoin",
-    "text": "Zusammenschluss mit der Werkstatt von L. Jarosinski. Seither sitzt die Firma in der Zieglergasse 24.",
+    "jahr": "1873",
+    "titel": "Auszeichnung auf der Wiener Weltausstellung",
+    "text": "Carl Vaugoin präsentiert seine Silberwaren auf der Wiener Weltausstellung. Die Werkstatt wird mit mehreren Medaillen ausgezeichnet und gewinnt dadurch auch international an Bekanntheit.",
+    "bild": ""
+  },
+  {
+    "jahr": "1901–1908",
+    "titel": "Eine neue Generation & ein neuer Name",
+    "text": "Jean Vaugoin führt das Familienunternehmen in zweiter Generation weiter und verbindet es mit dem polnischen Silberschmied Ladislaus Jarosinski. Daraus entsteht der Name L. Jarosinski & J. Vaugoin. 1908 zieht die Werkstatt in die Zieglergasse 24.",
     "bild": "",
     "popup": {
-      "text": "Die Familie Vaugoin legt ihr Geschäft mit dem der Familie Jarosinski zusammen. Gemeinsam beziehen sie die Zieglergasse 24 im 7. Bezirk – bis heute Werkstatt und Geschäft.\n\nHinweis zur Prüfung: Die Quellen widersprechen sich beim Jahr (1903 bzw. 1910)."
-    },
-    "quelle": "Airmail (1903); Homo Faber 2022 (1910)"
+      "videoPlatzhalter": true
+    }
+  },
+  {
+    "jahr": "1908",
+    "titel": "Anerkennung durch den kaiserlichen Hof",
+    "text": "Das Unternehmen erhält die Berechtigung, den kaiserlichen Adler auf seinen Waren sowie in Schild und Siegel zu führen. Damit wird seine besondere Stellung als kaiserlich-königlicher Silberschmied dokumentiert.",
+    "bild": "",
+    "popup": {
+      "videoPlatzhalter": true
+    }
+  },
+  {
+    "jahr": "1929",
+    "titel": "Die 3. Generation übernimmt",
+    "text": "Nach dem Tod von Jean Vaugoin tritt sein Sohn Karl 1919 in das Unternehmen ein. 1929 übernimmt er die Silberschmiede in dritter Generation. Im selben Jahr verlässt die Familie Jarosinski während der Weltwirtschaftskrise Wien und wandert nach Brasilien aus. Der Firmenname bleibt bestehen.",
+    "bild": ""
+  },
+  {
+    "jahr": "1938–1945",
+    "titel": "Das Unternehmen in den Kriegsjahren",
+    "text": "Während der NS-Zeit wird der Betrieb unter schwierigen politischen und familiären Umständen weitergeführt. Paula, eine Angehörige der Familie, übernimmt offiziell die Unternehmensführung. 1945 ist die Werkstatt für drei Monate geschlossen.",
+    "bild": "",
+    "popup": {
+      "videoPlatzhalter": true
+    }
+  },
+  {
+    "jahr": "1955",
+    "titel": "Der Donnerbrunnen als Staatsgeschenk",
+    "text": "Anlässlich des österreichischen Staatsvertrags fertigt die Silberschmiede ein silbernes Modell des Wiener Donnerbrunnens an. Die Republik Österreich überreicht es der Sowjetunion als Geschenk.",
+    "bild": ""
+  },
+  {
+    "jahr": "1967",
+    "titel": "Die vierte Generation übernimmt",
+    "text": "Hans Vaugoin übernimmt in vierter Generation die Leitung des Familienunternehmens. Er erweitert das Geschäft und führt die lange Familientradition weiter.",
+    "bild": ""
   },
   {
     "jahr": "1969",
-    "titel": "Die Saliera für die Queen",
-    "text": "Für den Staatsbesuch von Queen Elizabeth II. in Wien fertigt die Werkstatt Repliken von Cellinis Saliera.",
-    "bild": "",
-    "popup": {
-      "text": "Jean-Paul Vaugoin erzählt, warum seine Vorfahren Repliken der berühmten Saliera von Benvenuto Cellini anfertigen durften: Sie waren für den Staatsbesuch der jungen Queen Elizabeth II. in Wien bestimmt.\n\nHinweis zur Prüfung: Die Quelle nennt kein Jahr. 1969 ist das Jahr des Staatsbesuchs in Österreich – bitte bestätigen.",
-      "videoPlatzhalter": true
-    },
-    "quelle": "wien.info, „Handgemacht in Wien“"
+    "titel": "Die Saliera für Königin Elizabeth II.",
+    "text": "Anlässlich des Staatsbesuchs von Königin Elizabeth II. in Wien fertigt das Unternehmen eine silberne Nachbildung der berühmten Saliera von Benvenuto Cellini an. Das Original besteht aus Gold. Die Replik wird der Königin als Geschenk der Stadt Wien überreicht.",
+    "bild": ""
   },
   {
-    "jahr": "Heute",
-    "titel": "Die letzte ihrer Art",
-    "text": "In der Werkstatt im Hinterhof des Biedermeierhauses wird Silber bis heute von Hand gehämmert.",
-    "bild": "",
-    "popup": {
-      "text": "Jean-Paul Vaugoin führt den Familienbetrieb. Jarosinski & Vaugoin gilt als eine der ältesten noch bestehenden Silberschmieden der Welt, die Silberbesteck von Hand hämmern.\n\nNeben klassischen Stücken entstehen auch zeitgenössische Entwürfe, etwa von Thomas Feichtner und Sebastian Menschhorn.\n\n[Platzhalter – Text redaktionell ergänzen]",
-      "videoPlatzhalter": true
-    },
-    "quelle": "wien.info; Cabana Magazine"
+    "jahr": "2003–2005",
+    "titel": "Jean-Paul Vaugoin übernimmt",
+    "text": "Nach dem Tod seines Vaters steigt Jean-Paul Vaugoin 2003 in das Familienunternehmen ein. Gemeinsam mit seinem Bruder entscheidet er sich, den Betrieb weiterzuführen. 2005 übernimmt er schließlich die alleinige Leitung.",
+    "bild": ""
   },
   {
-    "jahr": "Jahr",
-    "titel": "Platzhalter",
-    "text": "Weiterer Meilenstein – Text folgt.",
-    "bild": "",
-    "quelle": ""
+    "jahr": "bis heute",
+    "titel": "Handwerk über sechs Generationen",
+    "text": "Heute führt Jean-Paul Vaugoin das Unternehmen in sechster Generation. In der historischen Werkstatt in der Zieglergasse entstehen weiterhin handgefertigte Silberwaren. Traditionelle Techniken werden mit neuen Entwürfen und zeitgemäßen Produktionsmethoden verbunden.",
+    "bild": ""
   }
 ];
 
@@ -174,13 +205,13 @@ const dots = document.getElementById('dots');
 EINTRAEGE.forEach((e, i) => {
   const hasImg = e.bild !== null && e.bild !== undefined;
   const imgHtml = hasImg ? `<div class="img">${e.bild ? `<img src="${esc(e.bild)}" alt="${esc(e.titel)}" loading="lazy">` : 'Bild'}</div>` : '';
-  const jahr = esc(e.jahr).replace(/^(um|ab|seit|ca\.)\s+/i, '<small>$1</small>');
+  const jahr = esc(e.jahr).replace(/^(um|ab den|ab|seit|ca\.|bis)\s+/i, '<small>$1</small>');
   const el = document.createElement('div');
   el.className = 'item' + (e.popup ? ' click' : '');
   el.dataset.i = i;
   el.innerHTML = `<div class="top">${imgHtml}<div class="year">${jahr}</div></div><div class="node"></div>`
     + `<div class="bottom"><div class="ttl">${esc(e.titel)}</div>${e.text ? `<div class="txt">${esc(e.text)}</div>` : ''}`
-    + `${e.popup ? `<button class="more">${e.popup.video || e.popup.videoPlatzhalter ? '▶ Video &amp; mehr' : 'Mehr erfahren'}</button>` : ''}</div>`;
+    + `${e.popup ? `<button class="more">${e.popup.video || e.popup.videoPlatzhalter ? '▶ Mehr erfahren' : 'Mehr erfahren'}</button>` : ''}</div>`;
   track.appendChild(el);
   const d = document.createElement('button'); d.setAttribute('aria-label', e.jahr); d.onclick = () => go(i); dots.appendChild(d);
 });
@@ -225,13 +256,18 @@ function openPopup(e) {
   const p = e.popup;
   document.getElementById('mYear').textContent = e.jahr;
   document.getElementById('mTitle').textContent = e.titel;
+  // Video hat Vorrang. Sonst das Bild des Eintrags (oder ein eigenes Popup-Bild) größer und in Farbe.
+  const bild = p.bild || e.bild;
+  media.classList.toggle('foto', !p.video && !p.videoPlatzhalter);
   if (p.video) { media.style.display = ''; media.innerHTML = embed(p.video); }
-  else if (p.bild) { media.style.display = ''; media.innerHTML = `<img src="${esc(p.bild)}" alt="">`; }
   else if (p.videoPlatzhalter) { media.style.display = ''; media.innerHTML = '<div class="ph">Video folgt</div>'; }
+  else if (bild) { media.style.display = ''; media.innerHTML = `<img src="${esc(bild)}" alt="${esc(e.titel)}">`; }
+  else if (e.bild === '') { media.style.display = ''; media.innerHTML = '<div class="ph">Bild</div>'; }
   else { media.style.display = 'none'; media.innerHTML = ''; }
   document.getElementById('mText').innerHTML = (p.text || '').split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join('');
   document.getElementById('mSrc').textContent = e.quelle ? 'Quelle: ' + e.quelle : '';
   document.getElementById('mSrc').style.display = e.quelle ? '' : 'none';
+  document.getElementById('mBody').style.display = p.text || e.quelle ? '' : 'none';
   modal.classList.add('open');
 }
 function closePopup() { modal.classList.remove('open'); media.innerHTML = ''; }
